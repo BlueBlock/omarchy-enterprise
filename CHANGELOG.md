@@ -9,8 +9,8 @@ Connection (mstsc, two Full HD monitors) as the client and a Windows 11 VM for t
 ### Windows apps of the VM
 
 - **Suspension instead of cold start**: the VM is suspended (`docker pause`, memory and open programs kept) after
-  `SUSPEND_AFTER_MINUTES` (default 15) without connections from this PC, and resumed in under a second by the next
-  app. New units `omarchy-enterprise-windows-pause.service`, `omarchy-enterprise-windows-idle.timer`.
+  `SUSPEND_AFTER_MINUTES` (default 15) without connections from this PC, and resumed by the next
+  app (resume time not measured live yet). New units `omarchy-enterprise-windows-pause.service`, `omarchy-enterprise-windows-idle.timer`.
 - **Start at login** in the background for users with Windows apps of the VM (`PRESTART=apps|all|no`).
 - **A window class per app** (`oe-winapp-<app id>`) on the one shared connection.
 - **Open Omarchy files in the right Windows app**: the home folder is shared as `\\tsclient\home` and the path is

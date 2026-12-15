@@ -90,7 +90,7 @@ whole again.
 
 - **Suspension instead of shutdown**: after `SUSPEND_AFTER_MINUTES` (default 15) without any connection to the VM
   from this PC (no Windows app and no Windows desktop open, all users), the VM is suspended (`docker pause`: memory
-  and open programs are kept, the VM uses no CPU). Opening an app resumes it in under a second.
+  and open programs are kept, the VM uses no CPU). Opening an app resumes it instead of starting Windows again (not yet measured live).
   `SUSPEND_AFTER_MINUTES=0` turns this off. Checked every minute by `omarchy-enterprise-windows-idle.timer`.
   A real hibernation to disk (libvirt *managedsave*) is not possible: the VM runs in a Docker container.
 - **Start at login**: `PRESTART=apps` (default) starts the VM in the background when a user who has Windows apps of

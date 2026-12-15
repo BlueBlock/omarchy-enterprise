@@ -14,10 +14,15 @@ Repository: **[github.com/piermark/omarchy-enterprise](https://github.com/pierma
 
 - **Windows apps with Wine:** programs that work with Wine (7-Zip, PuTTY, WinSCP, Notepad++…) run on Omarchy itself,
   without the VM; Group Policy chooses Wine or the Windows VM per app.
-- **Windows apps of the VM:** the VM is suspended when unused and resumed in a second, apps start at login, Omarchy
+- **Windows apps of the VM:** the VM is suspended when unused instead of shut down, apps start at login, Omarchy
   files open in the right Windows app, automatic reconnection and `winapp doctor`.
 - **Remote Desktop:** the client's drives in `~/tsclient`, several monitors, higher picture quality (60 fps).
 - The Control Center speaks the language chosen in Omarchy.
+
+**Not yet verified live in 1.2.1:** VM suspension and resume, start at login, opening Omarchy files in a Windows app,
+`winapp doctor`, the Group Policy rule for Windows apps and the shared installer folder (all covered by offline tests).
+Printers and smart cards of the Remote Desktop client are not redirected yet. See the
+[availability matrix](docs/availability.md).
 
 **New in 1.2.0**
 
@@ -469,7 +474,7 @@ regular user:
 
 ```sh
 tar -xzf omarchy-enterprise-1.2.1-source.tar.gz
-cd omarchy-enterprise
+cd omarchy-enterprise-1.2.1
 sha256sum -c SOURCE-SHA256SUMS
 cd packaging && makepkg --syncdeps      # runs the tests in check()
 sudo pacman -U omarchy-enterprise-1.2.1-7-any.pkg.tar.zst

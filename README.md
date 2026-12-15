@@ -414,7 +414,7 @@ Download from **[Releases](https://github.com/piermark/omarchy-enterprise/releas
 | `omarchy-enterprise-1.2.1-release.tar` | **All-in-one release:** both packages, `install-1.2.1.sh`, `SHA256SUMS`, changelog and guides |
 | `omarchy-enterprise-1.2.1-source.tar.gz` | Source archive of Omarchy Enterprise with `SOURCE-SHA256SUMS` |
 | `omarchy-enterprise-rdp-1.2.1.tar.zst` | Source bundle of the Remote Desktop service (hypr-rdp, IronRDP and sspi forks, patched aquamarine, vendored crates, `REVISIONS`) |
-| `Omarchy-Enterprise-User-Guide.pdf` | Illustrated user guide (9 pages, English) |
+| `Omarchy-Enterprise-User-Guide.pdf` | Illustrated user guide (47 pages, English) |
 | `SHA256SUMS` / `SHA256SUMS.asc` | Checksums and their detached OpenPGP signature |
 | `omarchy-enterprise-signing-key.asc` / `release-keyring.gpg` | Public release signing key (armored / binary keyring for `gpgv`) |
 | `omarchy-enterprise-1.2.1-7-any.pkg.tar.zst` (+ `.sig`) | Signed prebuilt package, served by the [signed pacman repository](#install) |

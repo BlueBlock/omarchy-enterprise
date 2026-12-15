@@ -1,4 +1,4 @@
-# Desktop remoto (Omarchy Enterprise 1.2.0)
+# Desktop remoto (Omarchy Enterprise 1.2.1)
 
 Collegati da Windows con **Connessione Desktop remoto (mstsc)** a una postazione Omarchy unita ad
 Active Directory ed entra con l'account di dominio, come su un PC Windows.

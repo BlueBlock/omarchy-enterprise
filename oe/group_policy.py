@@ -15,10 +15,12 @@ Omarchy Enterprise):
   Firewall         networks allowed to reach Remote Desktop (ufw rules "omarchy-enterprise: gpo rdp")
   Administrators   AD groups that administer the PC (sudo, polkit)
   Login screen     Enterprise login screen on/off
+  Windows apps     engine of each app (Wine on the PC, Windows VM, automatic), whether users may change it,
+                   Wine runtime (system Wine or umu-launcher), shared folder of the installers (/etc/omarchy-enterprise/windows-apps-policy.json)
 
 Each area is applied only if a GPO configures it and only when its value differs from the PC's
 (no service restart when nothing changed). A policy that is no longer configured leaves the last
-value in place (the firewall rules it created are removed). The result is kept in
+value in place (the firewall rules it created and the Windows apps policy file are removed). The result is kept in
 /var/lib/omarchy-enterprise/group-policy.json, readable by every user: GPO names and settings, no
 secrets (policies carry none). A timer refreshes every 90 minutes, as Windows does.
 """
@@ -30,7 +32,7 @@ import re
 import time
 
 from . import enterprise_services as es
-from . import firewall, laps, login_screen, os_report, proxy, remote_shell
+from . import firewall, laps, login_screen, os_report, proxy, remote_shell, wine_apps
 from . import workstation_setup as ws
 
 ROOT = "software\\policies\\omarchyenterprise"
@@ -40,7 +42,7 @@ TEMPLATES = "/usr/share/omarchy-enterprise/group-policy"
 GPO_LABEL = "gpo rdp"
 GUID = re.compile(r"\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}")
 DOMAIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?")
-AREAS = ("rdp", "ssh", "proxy", "firewall", "admins", "login_screen")
+AREAS = ("rdp", "ssh", "proxy", "firewall", "admins", "login_screen", "winapps")
 
 
 class Unavailable(RuntimeError):
@@ -188,6 +190,18 @@ def settings(keys, domain):
     login = _section(keys, "LoginScreen")
     if login and _flag(login, "Enterprise") is not None:
         out["login_screen"] = {"enterprise": _flag(login, "Enterprise")}
+    apps = _section(keys, "WindowsApps")
+    if apps and _flag(apps, "Enabled"):
+        engines = {}
+        for name, data in sorted((_section(keys, "WindowsApps\\Engines") or {}).items()):
+            value = _text(data).strip().lower()
+            if value in wine_apps.ENGINES and re.fullmatch(r"[a-z0-9][a-z0-9 ._+-]{0,79}", name):
+                engines[name] = value
+        default = (_string(apps, "DefaultEngine") or "auto").lower()
+        out["winapps"] = {"default_engine": default if default in wine_apps.ENGINES else "auto",
+                          "allow_user_choice": _flag(apps, "AllowUserChoice") is not False,
+                          "engines": engines, "installer_share": (_string(apps, "InstallerShare") or "")[:400],
+                          "wine_runtime": "umu" if (_string(apps, "WineRuntime") or "").lower() == "umu" else "system"}
     return out
 
 
@@ -291,6 +305,29 @@ def _apply_login(host, write, restore, ok, wanted, lines):
     return True
 
 
+def _apply_winapps(host, write, wanted, lines):
+    """Writes (or removes, when no GPO configures it any more) the Windows apps policy read by every user."""
+    path = host.path(wine_apps.POLICY)
+    try:
+        current = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        current = None
+    if wanted is None:
+        if current is None:
+            return False
+        path.unlink()
+        lines.append("Windows apps: policy removed (each user chooses the engine again)")
+        return True
+    if current == wanted:
+        lines.append("Windows apps: unchanged")
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write(host, wine_apps.POLICY, json.dumps(wanted, indent=2, sort_keys=True) + "\n", 0o644)
+    lines.append(f"Windows apps: default engine {wanted['default_engine']}, {len(wanted['engines'])} app rules, "
+                 + ("users may choose" if wanted["allow_user_choice"] else "users may not choose"))
+    return True
+
+
 def apply(host, write, restore, ok, configured, previous=(), dry_run=False):
     """Applies the configured areas; returns (lines, changed areas, errors). One failing area does not stop the others."""
     lines, changed, errors = [], [], []
@@ -310,6 +347,16 @@ def apply(host, write, restore, ok, configured, previous=(), dry_run=False):
                 changed.append(area)
         except (RuntimeError, ValueError, OSError, es.Invalid, ws.Invalid) as error:
             errors.append(f"{area}: {error}")
+    if "winapps" in configured or "winapps" in previous:
+        wanted = configured.get("winapps")
+        if dry_run:
+            lines.append(f"winapps: would apply {json.dumps(wanted, sort_keys=True)}")
+        else:
+            try:
+                if _apply_winapps(host, write, wanted, lines):
+                    changed.append("winapps")
+            except (RuntimeError, ValueError, OSError) as error:
+                errors.append(f"winapps: {error}")
     if ("firewall" in configured or "firewall" in previous) and firewall.status(host)["installed"]:
         if dry_run:
             lines.append(f"firewall: would apply {json.dumps(configured.get('firewall'), sort_keys=True)}")

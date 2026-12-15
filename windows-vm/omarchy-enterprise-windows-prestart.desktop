@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Windows VM prestart
+Comment=Starts the Windows VM in the background at login for users with Windows apps (PRESTART in windows-vm.conf)
+Exec=/usr/bin/omarchy-enterprise-windows --prestart
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

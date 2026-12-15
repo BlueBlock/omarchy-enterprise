@@ -15,3 +15,9 @@ DOMAIN_LOGIN=yes
 DOMAIN_NETBIOS=
 # Seconds to wait for the VM to boot.
 WAIT=240
+# Suspend the VM (docker pause: memory and open apps kept, resumes in under a second) after this many minutes
+# without any connection to it from this PC (all users). 0 = never. omarchy-enterprise-windows-idle.timer.
+SUSPEND_AFTER_MINUTES=15
+# Start the VM in the background at login: "apps" = for users with Windows apps of the VM in their menu,
+# "all" = for every user, "no" = never (the VM then starts with the first app).
+PRESTART=apps

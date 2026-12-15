@@ -31,8 +31,9 @@ class WindowsAppsTests(unittest.TestCase):
     def test_add_writes_menu_entry_and_private_config(self):
         app = wa.add_vm("Excel", EXCEL)
         desktop = wa.desktop_path(app["id"]).read_text()
-        self.assertIn("Exec=/usr/bin/omarchy-enterprise winapp run excel\n", desktop)
-        self.assertIn("StartupWMClass=oe-winapp\n", desktop)
+        self.assertIn("Exec=/usr/bin/omarchy-enterprise winapp run excel %f\n", desktop)
+        self.assertIn("StartupWMClass=oe-winapp-excel\n", desktop)
+        self.assertIn("MimeType=application/vnd.ms-excel;", desktop)
         self.assertEqual(oct(wa.config_path().stat().st_mode & 0o777), "0o600")
         self.assertEqual(wa.add_vm("Excel", EXCEL)["id"], "excel-2")
         wa.remove("excel")
@@ -142,12 +143,12 @@ class LauncherTests(unittest.TestCase):
         # Window placement: the launcher writes the app windows' rectangles, the starter moves the Windows windows
         self.assertIn("sync_geometry", text)
         self.assertIn("geometry.txt", text)
-        self.assertIn("all(.[]; .scale == 1)", text)
+        self.assertIn("[.[].scale] | unique | length == 1", text)
         self.assertIn("SetWindowPos", agent)
         self.assertIn("DwmGetWindowAttribute", agent)
         self.assertIn("connection.id", text)
         self.assertIn("restarting the starter", agent)
-        self.assertIn('if($z){G}', agent)
+        self.assertIn('if($z){G;O}', agent)
         self.assertNotRegex(agent, r'L "placed[^"]*\$k')
 
 
@@ -164,7 +165,11 @@ class SharedConnectionTests(unittest.TestCase):
             try:
                 (run / "connection.pid").write_text(f"{holder.pid}\n")
                 (run / "queue" / "agent.alive").write_text("1")  # the starter in the VM answers
-                env = {"PATH": "/usr/bin", "HOME": runtime, "USER": "u", "XDG_RUNTIME_DIR": runtime}
+                fake = Path(runtime, "bin")
+                fake.mkdir()
+                (fake / "xfreerdp3").write_text("#!/bin/sh\nexit 0\n")
+                (fake / "xfreerdp3").chmod(0o755)
+                env = {"PATH": f"{fake}:/usr/bin", "HOME": runtime, "USER": "u", "XDG_RUNTIME_DIR": runtime, "DISPLAY": ":99"}
                 # A connection opened by a search is the shared connection too
                 text = launcher.read_text()
                 alive = text[text.index("connection_alive() {"):text.index("\n}\n", text.index("connection_alive() {")) + 3]
@@ -212,7 +217,10 @@ class RemoteAppSizeTests(unittest.TestCase):
         cases = [('[{"name":"DP-2","x":0,"y":0,"width":2561,"height":1440},'
                   '{"name":"hypr-rdp-1","x":-9999,"y":0,"width":1920,"height":1080},'
                   '{"name":"HDMI-A-1","x":2561,"y":0,"width":1920,"height":1200}]', "/size:4480x1440"),
-                 ('[]', ""), ('[{"name":"DP-1","x":0,"y":0,"width":20000,"height":300}]', "")]
+                 ('[]', ""), ('[{"name":"DP-1","x":0,"y":0,"width":20000,"height":300}]', ""),
+                 # Remote Desktop session with two client monitors: only hypr-rdp outputs, they are the desktop
+                 ('[{"name":"hypr-rdp","x":-8079,"y":0,"width":1920,"height":1080},'
+                  '{"name":"hypr-rdp-2","x":-9999,"y":0,"width":1920,"height":1080}]', "/size:3840x1080")]
         for monitors, expected in cases:
             with tempfile.TemporaryDirectory() as directory:
                 fake = Path(directory, "hyprctl")
@@ -221,6 +229,210 @@ class RemoteAppSizeTests(unittest.TestCase):
                 out = subprocess.run(["bash", "-c", "RDP_ARGS=()\n" + snippet + 'printf "%s" "${RDP_ARGS[@]}"'],
                                      capture_output=True, text=True, env={"PATH": directory + ":/usr/bin"}, timeout=10)
                 self.assertEqual(out.stdout, expected, monitors)
+
+
+class FileOpeningTests(unittest.TestCase):
+    """Omarchy files open in the right Windows app: VM apps through the home shared as \\\\tsclient\\home."""
+
+    def setUp(self):
+        self.home = Path(tempfile.mkdtemp())
+        self.env = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.home / "c"), "XDG_DATA_HOME": str(self.home / "d"),
+                                                "HOME": str(self.home)})
+        self.env.start()
+        self.tools = mock.patch.object(wa, "tools", return_value={"vm": True, "freerdp": True})
+        self.tools.start()
+
+    def tearDown(self):
+        self.tools.stop()
+        self.env.stop()
+
+    def test_vm_app_gets_the_file_and_files_outside_home_are_refused(self):
+        wa.add_vm("Excel", EXCEL)
+        (self.home / "Docs").mkdir()
+        book = self.home / "Docs" / "a b.xlsx"
+        book.write_text("x")
+        calls = []
+        wa.run("excel", str(book), popen=lambda args, **kw: calls.append(args))
+        self.assertEqual(calls, [[wa.VM_LAUNCHER, "--app", EXCEL, "Excel", "excel", str(book.resolve())]])
+        outside = Path(tempfile.mkdtemp()) / "x.xlsx"
+        outside.write_text("x")
+        with self.assertRaisesRegex(ValueError, "home folder"):
+            wa.run("excel", str(outside), popen=lambda args, **kw: None)
+        with self.assertRaisesRegex(ValueError, "not a file"):
+            wa.run("excel", str(self.home / "missing.xlsx"), popen=lambda args, **kw: None)
+
+    def test_wine_paths_use_drive_z(self):
+        from oe import wine_apps
+        self.assertEqual(wine_apps.windows_file(Path("/home/u/a b.txt")), "Z:\\home\\u\\a b.txt")
+
+    def test_launcher_translates_the_path_into_the_shared_home(self):
+        text = (ROOT / "windows-vm/omarchy-enterprise-windows").read_text()
+        start = text.index("    if [[ -n $APP_FILE ]]; then")
+        block = text[start:text.index("    unset OE_WINAPP_RAW ;;", start)]
+        with tempfile.TemporaryDirectory() as home:
+            Path(home, "Documenti").mkdir()
+            Path(home, "Documenti", "a b.docx").write_text("x")
+            other = tempfile.NamedTemporaryFile(delete=False)
+            cases = ((Path(home, "Documenti", "a b.docx"), 0, "C:\\x.exe\t\\\\tsclient\\home\\Documenti\\a b.docx"),
+                     (Path(other.name), 2, None), (Path(home, "nope.docx"), 2, None))
+            for file, code, expected in cases:
+                script = (f"note() {{ :; }}\nAPP_PATH='C:\\x.exe'; HOME='{home}'; APP_FILE='{file}'\n"
+                          + block + '\nprintf %s "$APP_PATH"')
+                out = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=10)
+                self.assertEqual(out.returncode, code, file)
+                if expected:
+                    self.assertEqual(out.stdout, expected)
+
+    def test_starter_accepts_only_files_of_the_shared_home(self):
+        agent = (ROOT / "windows-vm/winapps-agent.ps1").read_text(encoding="utf-8")
+        self.assertIn("^\\\\\\\\tsclient\\\\home\\\\", agent)
+        self.assertIn("refused file", agent)
+        self.assertNotIn('L "run $p with a file $a', agent)   # the file name is never logged
+
+
+class WindowClassTests(unittest.TestCase):
+    def test_each_app_window_gets_the_class_of_its_app(self):
+        from oe import winapp_watch as w
+        owners = {"Doc1 - Word": "C:\\Office\\WINWORD.EXE", "Untitled - Notepad": "C:\\Windows\\notepad.exe"}
+        programs = {"c:\\office\\winword.exe": "word"}
+        self.assertEqual(w.class_for("Doc1 - Word", owners, programs), "oe-winapp-word")
+        self.assertEqual(w.class_for("Untitled - Notepad", owners, programs), "oe-winapp-notepad")
+        self.assertIsNone(w.class_for("Other", owners, programs))
+
+    def test_owners_file_and_found_list_cache(self):
+        from oe import winapp_watch as w
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "owners.txt").write_text("A\tC:\\a.exe\nbroken line\n\tC:\\b.exe\n", encoding="utf-8")
+            self.assertEqual(w.read_owners(Path(folder, "owners.txt")), {"A": "C:\\a.exe"})
+            cache = Path(folder, "found.json")
+            w.save_found([{"name": "Paint", "program": "C:\\Windows\\System32\\mspaint.exe", "icon": None}], path=cache, now=5)
+            self.assertEqual(oct(cache.stat().st_mode & 0o777), "0o600")
+            updated, found = w.load_found(cache)
+            self.assertEqual((updated, [a["name"] for a in found]), (5, ["Paint"]))
+            self.assertEqual(w.load_found(Path(folder, "missing.json")), (None, []))
+
+
+class VmSuspensionTests(unittest.TestCase):
+    VM = ROOT / "windows-vm"
+
+    def test_pause_unit_and_polkit(self):
+        unit = (self.VM / "omarchy-enterprise-windows-pause.service").read_text()
+        self.assertIn("ExecStart=/usr/bin/docker pause ${CONTAINER}", unit)
+        self.assertIn("ExecStop=/usr/bin/docker unpause ${CONTAINER}", unit)
+        self.assertIn("Requisite=omarchy-enterprise-windows-start.service", unit)
+        start = (self.VM / "omarchy-enterprise-windows-start.service").read_text()
+        self.assertLess(start.index("ExecStop=-/usr/bin/docker unpause"), start.index("ExecStop=/usr/bin/docker stop"))
+        rule = (self.VM / "50-omarchy-enterprise-windows.rules").read_text()
+        self.assertIn('unit == "omarchy-enterprise-windows-pause.service" && (verb == "start" || verb == "stop")', rule)
+        pkgbuild = (ROOT / "packaging/PKGBUILD").read_text()
+        for name in ("omarchy-enterprise-windows-pause.service", "omarchy-enterprise-windows-idle.timer",
+                     "timers.target.wants", "omarchy-enterprise-windows-prestart.desktop"):
+            self.assertIn(name, pkgbuild)
+
+    def _idle(self, *, connections, active=True, paused=False, since=None, minutes=15, uptime_min=60):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "bin").mkdir()
+            run = tmp / "run"
+            run.mkdir()
+            if since is not None:
+                (run / "windows-vm-idle-since").write_text(str(int(time.time()) - since * 60))
+            fakes = {
+                "systemctl": f'''case "$1 $3" in
+  "is-active omarchy-enterprise-windows-start.service") exit {0 if active else 3} ;;
+  "is-active omarchy-enterprise-windows-pause.service") exit {0 if paused else 3} ;;
+esac
+[ "$1" = show ] && {{ echo 0; exit 0; }}
+echo "$*" >> {tmp}/calls''',
+                "ss": "for i in $(seq 1 %d); do echo ESTAB; done" % connections,
+            }
+            for name, body in fakes.items():
+                (tmp / "bin" / name).write_text("#!/bin/bash\n" + body + "\n")
+                (tmp / "bin" / name).chmod(0o755)
+            script = (self.VM / "omarchy-enterprise-windows-idle").read_text()
+            script = script.replace("CONF=/etc/omarchy-enterprise/windows-vm.conf", f"CONF={tmp}/conf")
+            script = script.replace("/run/omarchy-enterprise", str(run))
+            script = script.replace("/proc/uptime", f"{tmp}/uptime")
+            (tmp / "uptime").write_text(f"{uptime_min * 60}.0 0\n")
+            (tmp / "conf").write_text(f"SUSPEND_AFTER_MINUTES={minutes}\n")
+            out = subprocess.run(["bash", "-c", script], env={"PATH": f"{tmp}/bin:/usr/bin"}, capture_output=True,
+                                 text=True, timeout=10)
+            calls = (tmp / "calls").read_text() if (tmp / "calls").exists() else ""
+            return out.returncode, calls, (run / "windows-vm-idle-since").exists()
+
+    def test_idle_vm_is_suspended_after_the_set_minutes_only(self):
+        self.assertEqual(self._idle(connections=0, since=16), (0, "start omarchy-enterprise-windows-pause.service\n", False))
+        self.assertEqual(self._idle(connections=0, since=10), (0, "", True))
+        self.assertEqual(self._idle(connections=0), (0, "", True))            # first idle minute: noted
+        self.assertEqual(self._idle(connections=2, since=30), (0, "", False))  # in use: never
+        self.assertEqual(self._idle(connections=0, since=30, minutes=0), (0, "", False))
+        self.assertEqual(self._idle(connections=0, since=30, paused=True), (0, "", False))
+        self.assertEqual(self._idle(connections=0, since=30, active=False), (0, "", False))
+        self.assertEqual(self._idle(connections=0, since=30, uptime_min=3), (0, "", True))   # just booted
+
+    def test_prestart_only_for_users_with_vm_apps(self):
+        launcher = self.VM / "omarchy-enterprise-windows"
+        for apps, prestart, expected in (([{"kind": "vm"}], "apps", True), ([{"kind": "wine"}], "apps", False),
+                                         ([], "all", True), ([{"kind": "vm"}], "no", False)):
+            with tempfile.TemporaryDirectory() as tmp:
+                tmp = Path(tmp)
+                (tmp / "bin").mkdir()
+                (tmp / "bin" / "systemctl").write_text(f"#!/bin/bash\n[ \"$1\" = is-active ] && exit 3\necho \"$*\" >> {tmp}/calls\n")
+                (tmp / "bin" / "systemctl").chmod(0o755)
+                (tmp / "c" / "omarchy-enterprise").mkdir(parents=True)
+                (tmp / "c" / "omarchy-enterprise" / "windows-apps.json").write_text(json.dumps({"apps": apps}))
+                text = launcher.read_text().replace("SYS_CONF=/etc/omarchy-enterprise/windows-vm.conf", f"SYS_CONF={tmp}/conf")
+                (tmp / "conf").write_text(f"PRESTART={prestart}\n")
+                out = subprocess.run(["bash", "-c", text, "x", "--prestart"], capture_output=True, text=True, timeout=10,
+                                     env={"PATH": f"{tmp}/bin:/usr/bin", "HOME": str(tmp), "USER": "u", "XDG_CONFIG_HOME": str(tmp / "c")})
+                self.assertEqual(out.returncode, 0)
+                started = (tmp / "calls").exists() and "start --no-block omarchy-enterprise-windows-start.service" in (tmp / "calls").read_text()
+                self.assertEqual(started, expected, (apps, prestart))
+
+
+class DoctorTests(unittest.TestCase):
+    def test_doctor_reports_remoteapp_off_desktop_open_and_paused_vm(self):
+        from oe import winapp_doctor as d
+        with tempfile.TemporaryDirectory() as runtime:
+            run_dir = Path(runtime, "omarchy-enterprise-winapps")
+            (run_dir / "queue").mkdir(parents=True)
+            (run_dir / "connection.log").write_text("[ERROR][com.freerdp.client] RAIL exec error: execResult=RAIL_EXEC_E_NOT_IN_ALLOWLIST\n")
+            (run_dir / "desktop.pid").write_text(str(os.getpid()))
+
+            def run(args, **kw):
+                if args[0] == "systemctl":
+                    state = {"omarchy-enterprise-windows-start.service": "active",
+                             "omarchy-enterprise-windows-pause.service": "active",
+                             "omarchy-enterprise-windows-idle.timer": "active"}[args[2]]
+                    return subprocess.CompletedProcess(args, 0, stdout=state + "\n")
+                return subprocess.CompletedProcess(args, 1, stdout="")
+            with mock.patch.object(wa, "tools", return_value={"vm": True, "freerdp": True}), \
+                    mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(Path(runtime, "c")), "XDG_CACHE_HOME": str(Path(runtime, "k"))}):
+                checks = d.diagnose(run=run, env={"XDG_RUNTIME_DIR": runtime, "USER": "user1@example.com", "HOME": runtime,
+                                                  "DISPLAY": ":0"},
+                                    conf=dict(d.DEFAULTS), port_open=lambda *a: False, which=lambda name: "/usr/bin/" + name)
+            text = d.report(checks)
+            self.assertIn("OK    VM: suspended", text)
+            self.assertIn("FAIL  desktop:", text)
+            self.assertIn("RemoteApp is not allowed in the VM", text)
+            self.assertIn("account: user1@example.com", text)
+            self.assertNotIn("password in the keyring", text)
+
+    def test_stopped_vm_with_busy_port_and_failed_logon(self):
+        from oe import winapp_doctor as d
+        with tempfile.TemporaryDirectory() as runtime:
+            run_dir = Path(runtime, "omarchy-enterprise-winapps")
+            run_dir.mkdir()
+            (run_dir / "connection.log").write_text("ERRCONNECT_LOGON_FAILURE\n")
+            run = lambda args, **kw: subprocess.CompletedProcess(args, 3, stdout="inactive\n")
+            with mock.patch.object(wa, "tools", return_value={"vm": True, "freerdp": True}), \
+                    mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(Path(runtime, "k"))}):
+                text = d.report(d.diagnose(run=run, env={"XDG_RUNTIME_DIR": runtime, "USER": "u", "HOME": runtime},
+                                           conf=dict(d.DEFAULTS), port_open=lambda *a: True, which=lambda name: None))
+            self.assertIn("INFO  VM: stopped", text)
+            self.assertIn("FAIL  port:", text)
+            self.assertIn("FAIL  client: FreeRDP is not installed", text)
+            self.assertIn("refused the account or password", text)
 
 
 if __name__ == "__main__":

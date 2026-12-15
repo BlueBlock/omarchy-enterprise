@@ -1,5 +1,73 @@
 # Changelog
 
+## Omarchy Enterprise 1.2.1
+
+Packages `omarchy-enterprise 1.2.1-7` and `omarchy-enterprise-rdp 1.2.1-12`. Live-tested on Omarchy 4.6.1
+(Hyprland 0.57, aquamarine 0.16) on a workstation joined to an Active Directory domain, with Windows Remote Desktop
+Connection (mstsc, two Full HD monitors) as the client and a Windows 11 VM for the Windows apps.
+
+### Windows apps of the VM
+
+- **Suspension instead of cold start**: the VM is suspended (`docker pause`, memory and open programs kept) after
+  `SUSPEND_AFTER_MINUTES` (default 15) without connections from this PC, and resumed in under a second by the next
+  app. New units `omarchy-enterprise-windows-pause.service`, `omarchy-enterprise-windows-idle.timer`.
+- **Start at login** in the background for users with Windows apps of the VM (`PRESTART=apps|all|no`).
+- **A window class per app** (`oe-winapp-<app id>`) on the one shared connection.
+- **Open Omarchy files in the right Windows app**: the home folder is shared as `\\tsclient\home` and the path is
+  translated; menu entries take a file and list the file types of the program (Open with).
+- **Automatic reconnection** after a network break, a PC suspend or a VM resume.
+- **`omarchy-enterprise winapp doctor`**: VM stopped or suspended, RemoteApp not allowed, an open Windows desktop
+  session, a refused logon, a session left open; also in the Control Center.
+- **HiDPI**: Windows draws the apps at the Omarchy monitor's scale; window placement works at any uniform scale.
+- The list of the VM's programs is **refreshed by itself** at each apps connection.
+- **Fallback to `sdl-freerdp3`** (Windows desktop) without XWayland or `xfreerdp3`.
+- VM preparation: a third line keeps the Windows clock right after a resume.
+- Windows apps opened inside a Remote Desktop session get a desktop as large as its monitors (1.2.1-6: it was
+  1024x768 and Edge was cut).
+
+### Remote Desktop
+
+- **Client drives**: drives shared in mstsc (*Local Resources → Drives*) appear in `~/tsclient/<letter>` during the
+  connection. Control Center switch *Client drives*, key `drive_redirection` in `oe-rdp.toml` (on by default).
+- **Several monitors**: with mstsc *Use all my monitors*, each client monitor becomes a Hyprland monitor placed as on
+  the client, with its own workspaces (remote sessions and the session at the screen on a virtual output). They travel
+  as one image of at most 3840×2160 in total, which mstsc shows as one wide monitor (like `mstsc /span`): each screen
+  shows its own part at full resolution, also after mstsc is minimized and restored. While mstsc is minimized no
+  picture is sent; when it is restored the whole picture is sent again as a key frame.
+- **Higher picture quality** on the LAN: 60 frames per second, 20 Mbit/s, H.264 quality 18 (was 30, 10 and 23), still
+  encoded by the GPU.
+- Fixes found live: files of the client drives open and copy in both directions (the open request asked mstsc for
+  undefined share modes); mstsc with several monitors no longer reconnects when restored from the taskbar.
+- Printers and smart cards of the client are not redirected yet (only drives); printers are planned for the next version.
+
+### Windows apps with Wine (fixes)
+
+- *Other program* with a single `.exe` that installs nothing (for example a viewer that runs as it is) is kept as a
+  program without installation instead of failing with "program not found"; if the installer added exactly one
+  program, that one is used.
+- The size of a folder to copy is checked before a Wine prefix is created; menu entries are readable (0644).
+
+### Language
+
+- The Control Center and the domain administration tools speak the language chosen in Omarchy (Setup > Region >
+  Language, `~/.config/omarchy/language`), also when the session's `LANG` is still English (Omarchy sets `LANG` only
+  for apps started after the next sign-in). Without that choice the session's `LANGUAGE`/`LANG` decide, as before.
+
+### Windows apps with Wine
+
+- *Add a Windows app with Wine* (Control Center → Windows VM): programs that work with Wine run on Omarchy itself,
+  without the VM, each in a Wine prefix of its own. Runtime: the system `wine` package (default; signed, nothing
+  downloaded) or, when Group Policy chooses it, umu-launcher with a Proton build pinned at install time (it needs
+  `repo.steampowered.com`, which firewalls often block as the application Steam). Each install writes a log
+  (`~/.local/state/omarchy-enterprise/wine/<app>.log`) named in the error message. Ready profiles: 7-Zip and PuTTY (tested), WinSCP, Notepad++, KeePass 2, IrfanView, WinMerge, Sumatra PDF (reported working, to be tried), older .NET Framework 4.x programs; programs without installation (.exe, also with their folder) are copied into their own prefix. Installers come from a
+  file or from a shared folder named by Group Policy (Kerberos); nothing is downloaded from the internet.
+- Each app opens with *Automatic*, *Wine* or *Windows VM*. The page says honestly what works with Wine and what
+  needs the VM (Microsoft 365, Teams, Adobe Acrobat, anti-cheat, DRM, kernel drivers, USB license keys, smart card
+  signing, device drivers), and which profiles were tested on Omarchy Enterprise.
+- Group Policy *Windows apps: Wine or Windows VM* (ADMX): default engine, rules per app, whether users may change
+  it, Wine runtime, shared folder of the installers; written by `gpupdate` to `/etc/omarchy-enterprise/windows-apps-policy.json`.
+- `omarchy-enterprise winapp profiles | add-wine | installers | engine`.
+
 ## Omarchy Enterprise 1.2.0
 
 Packages `omarchy-enterprise 1.2.0-8` and `omarchy-enterprise-rdp 1.2.0-1`. Live-tested on Omarchy 4.6.1

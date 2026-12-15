@@ -1,0 +1,15 @@
+[Unit]
+Description=Omarchy Enterprise: Windows VM suspended (container paused)
+# Active = the VM is suspended: QEMU is frozen (docker pause), memory and open apps are kept, resuming takes
+# under a second. Stopping this unit resumes the VM. Only while the VM runs; stopping the VM resumes it first.
+Requisite=omarchy-enterprise-windows-start.service
+After=omarchy-enterprise-windows-start.service
+PartOf=omarchy-enterprise-windows-start.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=CONTAINER=windows
+EnvironmentFile=-/etc/omarchy-enterprise/windows-vm.conf
+ExecStart=/usr/bin/docker pause ${CONTAINER}
+ExecStop=/usr/bin/docker unpause ${CONTAINER}

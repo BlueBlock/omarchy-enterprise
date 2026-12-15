@@ -18,6 +18,7 @@ I PC Omarchy nel dominio prendono le impostazioni Omarchy Enterprise dai Criteri
 | Firewall: reti autorizzate al Desktop remoto | regole ufw per 3389/tcp da queste reti |
 | Amministratori del PC | gruppi AD che usano sudo e le richieste da amministratore |
 | Usa la schermata di accesso Enterprise | schermata Enterprise o SDDM, dal prossimo riavvio |
+| App Windows: Wine o VM Windows | motore predefinito (Automatico, Wine, VM); regole per app (profilo o file del programma → auto, wine, vm); se gli utenti possono cambiarlo; cartella condivisa dei programmi di installazione |
 
 *Non configurato* lascia l'impostazione del PC (Centro di controllo). Un nome di gruppo senza `@` è del
 dominio del PC.

@@ -87,5 +87,28 @@
       <enabledValue><decimal value="1"/></enabledValue>
       <disabledValue><decimal value="0"/></disabledValue>
     </policy>
+    <policy name="WindowsApps" class="Machine" displayName="$(string.WindowsApps)" explainText="$(string.WindowsApps_Help)"
+            presentation="$(presentation.WindowsApps)" key="Software\Policies\OmarchyEnterprise\WindowsApps" valueName="Enabled">
+      <parentCategory ref="OmarchyEnterprise"/>
+      <supportedOn ref="SUPPORTED_OmarchyEnterprise20"/>
+      <enabledValue><decimal value="1"/></enabledValue>
+      <disabledValue><decimal value="0"/></disabledValue>
+      <elements>
+        <enum id="DefaultEngine" valueName="DefaultEngine">
+          <item displayName="$(string.EngineAuto)"><value><string>auto</string></value></item>
+          <item displayName="$(string.EngineWine)"><value><string>wine</string></value></item>
+          <item displayName="$(string.EngineVm)"><value><string>vm</string></value></item>
+        </enum>
+        <boolean id="AllowUserChoice" valueName="AllowUserChoice">
+          <trueValue><decimal value="1"/></trueValue><falseValue><decimal value="0"/></falseValue>
+        </boolean>
+        <list id="Engines" key="Software\Policies\OmarchyEnterprise\WindowsApps\Engines" explicitValue="true"/>
+        <text id="InstallerShare" valueName="InstallerShare" maxLength="400"/>
+        <enum id="WineRuntime" valueName="WineRuntime">
+          <item displayName="$(string.WineRuntimeSystem)"><value><string>system</string></value></item>
+          <item displayName="$(string.WineRuntimeUmu)"><value><string>umu</string></value></item>
+        </enum>
+      </elements>
+    </policy>
   </policies>
 </policyDefinitions>

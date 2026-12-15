@@ -1,0 +1,6 @@
+[Unit]
+Description=Omarchy Enterprise: suspend the Windows VM when no one uses it
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/omarchy-enterprise/omarchy-enterprise-windows-idle

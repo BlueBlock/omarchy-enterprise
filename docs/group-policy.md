@@ -18,6 +18,7 @@ Omarchy PCs in the domain take their Omarchy Enterprise settings from Group Poli
 | Firewall: networks allowed to use Remote Desktop | ufw rules for 3389/tcp from these networks |
 | Administrators of the PC | AD groups that use sudo and administrator prompts |
 | Use the Enterprise login screen | Enterprise login screen or SDDM, from the next restart |
+| Windows apps: Wine or Windows VM | default engine (Automatic, Wine, VM); rules per app (profile or program file → auto, wine, vm); whether users may change it; shared folder of the installers |
 
 *Not configured* leaves the PC's own setting (Control Center). A group name without `@` belongs to the
 PC's domain.

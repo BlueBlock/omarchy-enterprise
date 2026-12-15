@@ -1,0 +1,10 @@
+[Unit]
+Description=Omarchy Enterprise: check every minute whether the Windows VM is in use
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

@@ -2,23 +2,23 @@
 
 Omarchy Enterprise was developed on a real, physical Omarchy workstation (the
 *reference workstation*) joined to a real Active Directory domain, not only
-with offline tests or simulated environments. Version 1.2.0 was tested on
+with offline tests or simulated environments. Version 1.2.1 was tested on
 **Omarchy 4.6** (Hyprland 0.57, aquamarine 0.16) on that workstation. This matrix
 separates what was exercised there from what still needs acceptance for the
-released 1.2.0 packages (`omarchy-enterprise 1.2.0-8`,
-`omarchy-enterprise-rdp 1.2.0-1`).
+released 1.2.1 packages (`omarchy-enterprise 1.2.1-7`,
+`omarchy-enterprise-rdp 1.2.1-12`).
 
 | Status | Meaning |
 | --- | --- |
-| `IMPLEMENTED` | The feature is present in 1.2.0. |
-| `OFFLINE_TESTED` | The regression tests (408 for the Control Center and tools, 840 for the Remote Desktop service) cover the stated scope with fixtures and adapters. |
+| `IMPLEMENTED` | The feature is present in 1.2.1. |
+| `OFFLINE_TESTED` | The regression tests (534 for the Control Center and tools, 880 for the Remote Desktop service) cover the stated scope with fixtures and adapters. |
 | `REFERENCE_HOST_TESTED` | Functionally exercised on the reference workstation during development, within the stated scope. |
 | `PENDING_RELEASE_ACCEPTANCE` | Still to be accepted for the released package, for example on a clean Omarchy installation, or only partially exercised so far. |
-| `ROADMAP` | Future work; not available in 1.2.0. |
+| `ROADMAP` | Future work; not available in 1.2.1. |
 
 | Workflow | Status | Scope already tested | Remaining acceptance (`PENDING_RELEASE_ACCEPTANCE`) |
 | --- | --- | --- | --- |
-| Standalone deployment, rollback and packaging | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: Standalone deployment and rollback, package upgrades. Clean Arch environment: the signed package installed (tested with the earlier `0.5.0-1` release) from the signed pacman repository with database and package signatures verified, 0 altered files, clean removal. Offline: staging, dry run and package verification. | Full installation on a clean Omarchy 4.6 workstation. |
+| Standalone deployment, rollback and packaging | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: Standalone deployment and rollback, package upgrades. Clean Arch environment: the signed `0.5.0-1` package installed from the signed pacman repository with database and package signatures verified, 0 altered files, clean removal. Offline: staging, dry run and package verification. | Full installation on a clean Omarchy 4.6 workstation. |
 | GTK4 Control Center | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: native GTK4/Libadwaita launch and navigation. Offline: UI models and translations. | Launch from the released package on a clean Omarchy installation. |
 | Active Directory, Samba, SSSD and Kerberos | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: domain enrollment with Samba ADS, machine trust and Winbind verification, SSSD configuration with NSS and PAM integration, Kerberos authentication and ticket acquisition. Offline: configuration review and diagnostics. | Repeat enrollment with the released package on a clean Omarchy installation. |
 | Graphical login and multi-user | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation, Omarchy 4.6: Enterprise greetd login screen with the domain / this computer selector (domain and local accounts), directory sources restored after Omarchy updates; earlier, SDDM graphical login with domain and local accounts, domain home directory provisioning, administrative permissions and multi-user integration. Offline: review and opt-in staging. | Clean-install integration, including login after a system upgrade. |

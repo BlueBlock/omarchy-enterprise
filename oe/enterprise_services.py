@@ -65,6 +65,7 @@ RDP_DEFAULTS = {
     "session_tasks_max": 4096,
     "session_cpu_quota": "200%",
     "seat_resolution": "client",
+    "drive_redirection": True,
 }
 
 
@@ -90,6 +91,7 @@ def rdp_validate(document):
     _require(isinstance(tasks, int) and 64 <= tasks <= 1_000_000, "session_tasks_max")
     _require(isinstance(doc["session_cpu_quota"], str) and _QUOTA.match(doc["session_cpu_quota"]), "session_cpu_quota")
     _require(doc["seat_resolution"] in ("client", "monitor"), "seat_resolution")
+    _require(isinstance(doc["drive_redirection"], bool), "drive_redirection")
     return doc
 
 
@@ -115,6 +117,7 @@ def rdp_render(document):
         f"session_tasks_max = {doc['session_tasks_max']}",
         f"session_cpu_quota = {_toml_string(doc['session_cpu_quota'])}",
         f"seat_resolution = {_toml_string(doc['seat_resolution'])}",
+        f"drive_redirection = {'true' if doc['drive_redirection'] else 'false'}",
     ]
     return "\n".join(lines) + "\n"
 

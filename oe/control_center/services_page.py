@@ -13,6 +13,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from gi.repository import Adw, Gio, Gtk
@@ -165,6 +166,8 @@ def rdp_service(center):
                      _("A user who is already signed in gets the same session back"))
     by_ip = _switch(rows, _("Allow connections by IP address"), current.get("allow_ip_logon", True),
                     _("mstsc then uses NTLMv2, verified by a domain controller; NTLMv1 is never accepted"))
+    drives = _switch(rows, _("Client drives"), current.get("drive_redirection", True),
+                     _("Drives the user shares in mstsc appear in ~/tsclient"))
     idle = _spin(rows, _("Idle timeout (minutes, 0 = never)"), current.get("idle_timeout_minutes", 0), 0, 10080,
                  _("Disconnects a connection without keyboard or mouse input; the session keeps running"))
 
@@ -193,6 +196,7 @@ def rdp_service(center):
             "session_cpu_quota": cpu.get_text().strip(),
             "session_tasks_max": int(tasks.get_value()),
             "seat_resolution": resolutions[seat_resolution.get_selected()],
+            "drive_redirection": drives.get_active(),
         })
 
     def apply():
@@ -462,21 +466,36 @@ def compat_section(center):
     return box
 
 
+def translated(text):
+    """Translation of a text kept in data (profiles of Windows apps), present in the catalog."""
+    from . import localization
+    return localization._(text)
+
+
 WINDOWS_LAUNCHER = "/usr/bin/omarchy-enterprise-windows"
 WINDOWS_CONF = "/etc/omarchy-enterprise/windows-vm.conf"
 
 
 def windows_apps_section(center):
-    """Programs installed in the Windows VM, opened as their own windows on Omarchy (RemoteApp)."""
+    """Windows programs as Omarchy apps: in the Windows VM (RemoteApp) or with Wine on the PC."""
     from .. import windows_apps as wa
+    from .. import wine_apps
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
     rows = _section(box, _("Windows apps on Omarchy"),
-                    _("Programs installed in the Windows VM (for example Office) open as their own windows on Omarchy, "
-                      "with an icon in the menu: the Windows desktop is not shown and nothing is installed on Omarchy. "
-                      "The VM starts by itself when needed."))
-    if not wa.tools()["vm"]:
-        rows.add(Adw.ActionRow(title=_("Configure the Windows VM launcher first (section above).")))
-        return box
+                    _("Windows programs open as their own windows on Omarchy, with an icon in the menu: in the Windows "
+                      "VM (it starts by itself when needed; for example Office) or with Wine on this PC (fast, little "
+                      "memory, the VM stays off; each app in a Wine prefix of its own)."))
+    vm = wa.tools()["vm"]
+    policy = wine_apps.read_policy()
+    if policy:
+        rows.add(Adw.ActionRow(
+            title=_("The engine of Windows apps is set by Group Policy"),
+            subtitle=(_("You can change the engine of the apps without a rule.") if policy["allow_user_choice"]
+                      else _("Users cannot change it on this PC.")), subtitle_lines=2))
+    if not vm:
+        rows.add(Adw.ActionRow(title=_("No Windows VM on this PC: apps open with Wine."),
+                               subtitle=_("Configure the Windows VM launcher (section above) for programs that need Windows."),
+                               subtitle_lines=2))
 
     def act(work, reload=True):
         try:
@@ -486,9 +505,13 @@ def windows_apps_section(center):
         if reload:
             center.refresh()
 
+    engine_names = {"auto": _("Automatic"), "wine": _("Wine on this PC"), "vm": _("Windows VM")}
+    source_names = {"policy": _("Group Policy"), "user": _("your choice"), "automatic": _("automatic")}
     apps = wa.load()
     for app in apps:
-        row = Adw.ActionRow(title=app["name"], subtitle=app["program"], subtitle_lines=1)
+        chosen, source, note = wa.effective(app)
+        subtitle = f"{app['program']}\n{engine_names[chosen]} ({source_names[source]})" + (f" — {translated(note)}" if note else "")
+        row = Adw.ActionRow(title=app["name"], subtitle=subtitle, subtitle_lines=3)
         icon = wa.icon_path(app["id"])
         image = Gtk.Image.new_from_file(str(icon)) if icon.is_file() else Gtk.Image.new_from_icon_name("windows")
         image.set_pixel_size(32)
@@ -499,11 +522,22 @@ def windows_apps_section(center):
                                    tooltip_text=_("Remove from the menu"))
         remove_button.add_css_class("flat")
         remove_button.connect("clicked", lambda _b, i=app["id"]: act(lambda: wa.remove(i)))
+        choice = Gtk.DropDown.new_from_strings([engine_names[e] for e in wa.ENGINES])
+        choice.set_valign(Gtk.Align.CENTER)
+        choice.set_tooltip_text(_("Open with"))
+        choice.set_selected(wa.ENGINES.index(app.get("engine", "auto")))
+        choice.set_sensitive(policy is None or policy["allow_user_choice"])
+        choice.connect("notify::selected", lambda d, _p, i=app["id"]: act(lambda: wa.set_engine(i, wa.ENGINES[d.get_selected()])))
+        row.add_suffix(choice)
         row.add_suffix(open_button)
         row.add_suffix(remove_button)
         rows.add(row)
     if not apps:
         rows.add(Adw.ActionRow(title=_("No Windows app in the menu yet")))
+
+    box.append(wine_apps_section(center, act, policy))
+    if not vm:
+        return box
 
     add = _section(box, _("Add a Windows app to the menu"),
                    _("Choose a program found in the VM (\"Find the apps installed in the VM\") or a common one, or type "
@@ -536,8 +570,19 @@ def windows_apps_section(center):
             return choices[index][2]
         return None
     chooser.connect("notify::selected", chosen)
-    fill([(n, prog, None) for n, prog in wa.VM_PRESETS])
-    status = label("", "dim-label")
+
+    def with_presets(found):
+        # Windows 11 Store programs (Notepad, Paint…) have no program path in the Start menu: the common
+        # programs stay in the list after the ones found, so they can still be added.
+        paths = {a["program"].lower() for a in found}
+        return ([(a["name"], a["program"], a["icon"]) for a in found]
+                + [(n, prog, None) for n, prog in wa.VM_PRESETS if prog.lower() not in paths])
+    # The list the VM gave at its last connection (refreshed by itself each time Windows apps are used)
+    from oe import winapp_watch
+    updated, cached = winapp_watch.load_found()
+    fill(with_presets(cached))
+    status = label(_("%d programs found in the VM (list updated %s)") % (len(cached), time.strftime("%Y-%m-%d %H:%M", time.localtime(updated)))
+                   if updated else "", "dim-label")
 
     def find_installed():
         import threading
@@ -548,11 +593,7 @@ def windows_apps_section(center):
         def work():
             try:
                 found = wa.scan()
-                # Windows 11 Store programs (Notepad, Paint…) have no program path in the Start menu: the common
-                # programs stay in the list after the ones found, so they can still be added.
-                paths = {a["program"].lower() for a in found}
-                programs = ([(a["name"], a["program"], a["icon"]) for a in found]
-                            + [(n, prog, None) for n, prog in wa.VM_PRESETS if prog.lower() not in paths])
+                programs = with_presets(found)
                 GLib.idle_add(lambda: (fill(programs),
                                        status.set_text(_("%d programs found in the VM") % len(found)), False)[-1])
             except (RuntimeError, OSError, subprocess.SubprocessError) as error:
@@ -571,15 +612,188 @@ def windows_apps_section(center):
     box.append(status)
     box.append(button(_("Add to the menu"), lambda: act(lambda: wa.add_vm(name.get_text(), path.get_text(), selected_icon())), suggested=True))
 
+    doctor_text = label("", "monospace")
+    doctor_text.set_selectable(True)
+
+    def run_doctor():
+        from oe import winapp_doctor
+        names = {"OK": _("OK"), "INFO": _("Info"), "WARN": _("Warning"), "FAIL": _("Problem")}
+        doctor_text.set_text("\n".join(f"{names[level]} · {name}: {detail}"
+                                       for level, name, detail in winapp_doctor.diagnose()))
+    box.append(button(_("Diagnose Windows apps"), run_doctor))
+    box.append(doctor_text)
+
     setup = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-    setup.append(label(_("Once, in the VM: open a Command Prompt as administrator and run these two lines (Windows 10/11 "
-                         "Pro or Enterprise). Office paths are those of Microsoft 365 / Office 2016-2024; if a program "
+    setup.append(label(_("Once, in the VM: open a Command Prompt as administrator and run these three lines (Windows 10/11 "
+                         "Pro or Enterprise: RemoteApp, and the clock synchronized after the VM resumes from suspension). Office paths are those of Microsoft 365 / Office 2016-2024; if a program "
                          "does not open, check its path in Windows (right click on its icon → Open file location).")))
     setup.append(scrolled_text(wa.VM_REGISTRY))
     setup.append(label(_("A program opens only when no full Windows desktop session of the same account is open: close "
                          "the Windows window first.")))
     box.append(Gtk.Expander(label=_("Prepare the VM for Windows apps (once)"), child=setup, expanded=not apps))
     return box
+
+
+def wine_apps_section(center, act, policy):
+    """Install a program with Wine in a prefix of its own (system Wine, or umu-launcher when Group Policy says so)."""
+    import threading
+    from gi.repository import GLib
+    from .. import windows_apps as wa
+    from .. import wine_apps
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    add = _section(box, _("Add a Windows app with Wine"),
+                   _("The program is installed on this PC in a Wine prefix of its own and runs without the Windows VM. "
+                     "Ready profiles know how to install it; any other program can be tried, without promises."))
+    runtime = wine_apps.runtime_for_new_apps(policy)
+    if not wine_apps.tools()["wine" if runtime == "system" else "umu"]:
+        add.add(Adw.ActionRow(title=_("Wine is not installed") if runtime == "system" else _("umu-launcher is not installed"),
+                              subtitle=_("An administrator installs it once: sudo pacman -S wine wine-mono wine-gecko winetricks")
+                              if runtime == "system" else _("An administrator installs it once: sudo pacman -S umu-launcher"),
+                              subtitle_lines=2))
+        box.append(_wine_profiles_expander())
+        return box
+    profiles = [p for p in wine_apps.PROFILES if p["engine"] == "wine"]
+    choices = ([(translated(p["name"]), p["id"]) for p in profiles] + [(_("Other program…"), "")]
+               + [(_("Program without installation (.exe)"), wine_apps.PORTABLE)])
+    chooser = Adw.ComboRow(title=_("Profile"), model=Gtk.StringList.new([n for n, _i in choices]))
+    add.add(chooser)
+    hint = Adw.ActionRow(subtitle_lines=3)
+    add.add(hint)
+    name = _text(add, _("Name in the menu"))
+    program = _text(add, _("Program installed (only for other programs, e.g. C:\\Program Files\\App\\app.exe)"))
+    whole_folder = Adw.SwitchRow(title=_("Copy the program's whole folder"),
+                                 subtitle=_("For programs that need the files next to them (DLL, settings)."))
+    add.add(whole_folder)
+    share = (policy or {}).get("installer_share", "")
+    installer = {"path": None, "share_name": None}
+    source = Adw.ActionRow(title=_("Installer"), subtitle=_("none chosen"))
+    add.add(source)
+    status = label("", "dim-label")
+
+    def profile_id():
+        index = chooser.get_selected()
+        return choices[index][1] if 0 <= index < len(choices) else ""
+
+    def chosen(*_args):
+        p = wine_apps.profile(profile_id())
+        portable = profile_id() == wine_apps.PORTABLE
+        name.set_text(translated(p["name"]) if p else "")
+        program.set_visible(p is None and not portable)
+        whole_folder.set_visible(portable)
+        source.set_title(_("Program") if portable else _("Installer"))
+        if portable:
+            hint.set_title(_("To be tried"))
+            text = _("The .exe is copied into the app's own Wine prefix and added to the menu: the original can stay on a "
+                     "USB stick or a network folder.")
+        elif p:
+            text = translated(p["note"]) if p.get("note") else (_("On Linux there is also: %s") % translated(p["native"]) if p.get("native") else "")
+            hint.set_title(_("Tested on Omarchy Enterprise") if p.get("tested") else _("Reported working with Wine: to be tried"))
+        else:
+            text = _("Not a ready profile: it may or may not work. Programs that need Windows drivers, Microsoft 365 "
+                     "or Teams need the Windows VM.")
+            hint.set_title(_("To be tried"))
+        hint.set_subtitle(text)
+        installer.update(path=None, share_name=None)
+        source.set_subtitle(_("none chosen"))
+    chooser.connect("notify::selected", chosen)
+    chosen()
+
+    def pick_file():
+        dialog_ = Gtk.FileChooserNative(title=_("Choose the program") if profile_id() == wine_apps.PORTABLE
+                                        else _("Choose the installer"), transient_for=center.window,
+                                        action=Gtk.FileChooserAction.OPEN, modal=True)
+        files = Gtk.FileFilter()
+        files.set_name(_("Windows installers"))
+        for pattern in ("*.exe", "*.EXE", "*.msi", "*.MSI"):
+            files.add_pattern(pattern)
+        dialog_.add_filter(files)
+
+        def selected(widget, response):
+            if response == Gtk.ResponseType.ACCEPT and widget.get_file() and widget.get_file().get_path():
+                installer.update(path=widget.get_file().get_path(), share_name=None)
+                source.set_subtitle(installer["path"])
+            widget.destroy()
+        dialog_.connect("response", selected)
+        dialog_.show()
+
+    def pick_share():
+        status.set_text(_("Reading the shared folder…"))
+
+        def work():
+            try:
+                found = wine_apps.share_installers(share, wine_apps.profile(profile_id()))
+            except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+                GLib.idle_add(lambda e=str(error): (status.set_text(_("Not read: ") + e), False)[-1])
+                return
+
+            def show():
+                if not found:
+                    status.set_text(_("No installer for this program in the shared folder"))
+                    return False
+                installer.update(path=None, share_name=found[-1])
+                source.set_subtitle(f"{share}\\{found[-1]}")
+                status.set_text(_("%d installers found, the last one is chosen") % len(found))
+                return False
+            GLib.idle_add(show)
+        threading.Thread(target=work, daemon=True).start()
+
+    pickers = Gtk.Box(spacing=8)
+    pickers.append(button(_("Choose a file…"), pick_file))
+    if share:
+        share_button = button(_("From the shared folder"), pick_share)
+        pickers.append(share_button)
+        chooser.connect("notify::selected", lambda *_a: share_button.set_visible(profile_id() != wine_apps.PORTABLE))
+    box.append(pickers)
+
+    def install():
+        if not installer["path"] and not installer["share_name"]:
+            return dialog(center.window, _("Not applied"), _("choose the program's installer (.exe or .msi)"))
+        status.set_text(_("Installing with Wine… (a few minutes)"))
+        install_button.set_sensitive(False)
+        wanted = (profile_id(), name.get_text(), program.get_text().strip() or None, dict(installer), whole_folder.get_active())
+
+        def work():
+            temporary = None
+            try:
+                path = wanted[3]["path"]
+                if wanted[3]["share_name"]:
+                    path = temporary = wine_apps.fetch_installer(share, wanted[3]["share_name"])
+                app = wa.add_wine(wanted[0], path, wanted[1], wanted[2], whole_folder=wanted[4])
+                result = (True, _("%s added to the menu") % app["name"])
+            except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
+                result = (False, str(error))
+            finally:
+                if temporary:
+                    shutil.rmtree(temporary.parent, ignore_errors=True)
+
+            def done():
+                install_button.set_sensitive(True)
+                status.set_text(result[1])
+                if result[0]:
+                    center.refresh()
+                return False
+            GLib.idle_add(done)
+        threading.Thread(target=work, daemon=True).start()
+
+    install_button = button(_("Install and add to the menu"), install, suggested=True)
+    box.append(install_button)
+    box.append(status)
+    box.append(_wine_profiles_expander())
+    return box
+
+
+def _wine_profiles_expander():
+    from .. import wine_apps
+    rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+    rows.add_css_class("boxed-list")
+    for p in wine_apps.PROFILES:
+        status = ((_("Tested on Omarchy Enterprise") if p.get("tested") else _("Reported working with Wine: to be tried"))
+                  if p["engine"] == "wine" else _("Needs the Windows VM"))
+        rows.append(Adw.ActionRow(title=translated(p["name"]),
+                                  subtitle=status
+                                  + (f" — {translated(p.get('reason') or p.get('note'))}" if p.get("reason") or p.get("note") else ""),
+                                  subtitle_lines=3))
+    return Gtk.Expander(label=_("What works with Wine, what needs the Windows VM"), child=rows)
 
 
 def windows_launcher(center):
@@ -882,7 +1096,8 @@ def group_policy_page(center, current):
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
     last = current.get("last") or {}
     names = {"rdp": _("Remote Desktop"), "ssh": _("SSH for domain accounts"), "proxy": _("Proxy server"),
-             "firewall": _("Firewall"), "admins": _("Administrators"), "login_screen": _("Login screen")}
+             "firewall": _("Firewall"), "admins": _("Administrators"), "login_screen": _("Login screen"),
+             "winapps": _("Windows apps")}
 
     rows = _section(box, _("Applied Group Policy Objects"),
                     _("The GPOs linked to this computer's site, domain and OUs, in order of application: a later one wins."))

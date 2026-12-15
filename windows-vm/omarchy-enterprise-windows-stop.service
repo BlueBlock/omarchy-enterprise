@@ -6,5 +6,6 @@ After=docker.service
 Type=oneshot
 Environment=CONTAINER=windows
 EnvironmentFile=-/etc/omarchy-enterprise/windows-vm.conf
+ExecStartPre=-/usr/bin/docker unpause ${CONTAINER}
 ExecStart=/usr/bin/docker stop -t 120 ${CONTAINER}
 TimeoutStartSec=150

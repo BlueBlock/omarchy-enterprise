@@ -35,7 +35,7 @@ workstation joined to Active Directory, and sign in with a domain account — li
 ## Install and configure
 
 ```sh
-sudo pacman -U omarchy-enterprise-rdp-1.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U omarchy-enterprise-rdp-1.2.1-12-x86_64.pkg.tar.zst
 sudo oe-rdp-setup --allowed-group "domain users@example.com" --mode workstation --sssd-gpo
 ```
 
@@ -76,6 +76,21 @@ domain controller verify it through winbind (the computer account's secure chann
 domain member does, and never sees the password. NTLMv1 is never accepted. To allow connections by
 name only, set `allow_ip_logon = false` (Control Center: *Allow connections by IP address*).
 
+**Drives.** In mstsc, *Local Resources → More… → Drives*: the drives chosen there appear on Omarchy in
+`~/tsclient/<letter>` (for example `~/tsclient/C`) for the length of the connection. Turn it off for every
+user with `drive_redirection = false` (Control Center: *Client drives*).
+
+**Several monitors.** In mstsc, *Display → Use all my monitors for the remote session*: each monitor of
+the client becomes a monitor in Hyprland, placed as on the client, with its own workspaces. All of them
+travel as one video image of at most 3840×2160 in total, which mstsc shows as one wide monitor (like
+`mstsc /span`): each screen shows its own part at full resolution. Two Full HD monitors side by side fit, two
+QHD monitors do not and become one monitor in Hyprland too. Changing the client's monitors during a connection
+takes effect at the next connection. A session shown on the physical monitor (`seat_resolution = "monitor"`)
+stays on one monitor.
+
+**Quality.** 60 frames per second, 20 Mbit/s, H.264 quality 18, encoded by the GPU: meant for the LAN.
+Printers and smart cards of the client are not available yet (printers are planned for the next version).
+
 ## Settings (`/etc/oe-rdp/oe-rdp.toml`)
 
 | Key | Default | Meaning |
@@ -85,8 +100,8 @@ name only, set `allow_ip_logon = false` (Control Center: *Allow connections by I
 | `single_session_per_user` | `true` | reconnect a user to their existing session (physical or remote) |
 | `max_sessions` | `10` | multisession: concurrent remote desktops |
 | `disconnected_timeout_minutes` | `120` | multisession: log off remote desktops without a connection (0 = never) |
-| `idle_timeout_minutes` | `0` | disconnect a connection after this many minutes without keyboard or mouse input; the session stays (0 = never) |
 | `session_memory_max`, `session_tasks_max`, `session_cpu_quota` | `25%`, `4096`, `200%` | per remote session limits |
+| `drive_redirection` | `true` | the client's drives in `~/tsclient`; `false` here cannot be turned back on by a user |
 | `seat_resolution` | `client` | session open at the screen: `client` = virtual output at the client's resolution, physical monitors off during the connection; `monitor` = the physical monitor's resolution |
 
 The file must belong to root and must not be writable by others. Command-line flags of
@@ -166,7 +181,8 @@ the previous system from the boot menu if an update breaks something.
 - A user with both a physical and a remote session shares one systemd user manager; with
   *one session per user* (default) this does not happen.
 - Sound plays on the client (*Play on this computer*) and files can be copied and pasted in both
-  directions; drive, printer and smart-card redirection are not available.
+  directions; the client's drives appear in `~/tsclient`. Printer and smart-card redirection are not
+  available yet.
 - Remote sessions use a patched libaquamarine (`/usr/lib/oe-rdp/aquamarine`, loaded only by them).
 
 ## Licenses

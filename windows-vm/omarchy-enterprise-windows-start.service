@@ -11,6 +11,8 @@ Type=exec
 Environment=CONTAINER=windows
 EnvironmentFile=-/etc/omarchy-enterprise/windows-vm.conf
 ExecStart=/usr/bin/docker start -a ${CONTAINER}
+# A suspended (paused) VM is resumed first, else Windows could not shut down.
+ExecStop=-/usr/bin/docker unpause ${CONTAINER}
 ExecStop=/usr/bin/docker stop -t 120 ${CONTAINER}
 TimeoutStopSec=150
 SuccessExitStatus=143

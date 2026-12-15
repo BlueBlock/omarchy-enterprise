@@ -18,11 +18,13 @@ class WindowsVmLauncherTests(unittest.TestCase):
         self.assertNotRegex(text, r"xfreerdp3[^\n|]*/p:")
         self.assertIn("secret-tool store", text)
 
-    def test_polkit_rule_allows_only_the_two_vm_units_for_seated_users(self):
+    def test_polkit_rule_allows_only_the_vm_units_for_seated_users(self):
         rule = (VM / "50-omarchy-enterprise-windows.rules").read_text()
         units = set(re.findall(r'"(omarchy-enterprise-windows-[a-z]+\.service)"', rule))
-        self.assertEqual(units, {"omarchy-enterprise-windows-start.service", "omarchy-enterprise-windows-stop.service"})
-        self.assertIn('action.lookup("verb") == "start"', rule)
+        self.assertEqual(units, {"omarchy-enterprise-windows-start.service", "omarchy-enterprise-windows-stop.service",
+                                 "omarchy-enterprise-windows-pause.service"})
+        self.assertIn('verb == "start"', rule)
+        self.assertNotIn('verb == "stop") {\n        return polkit.Result.YES;\n    }\n    if (unit == "omarchy-enterprise-windows-pause', rule)
         self.assertIn("subject.local && subject.active", rule)
 
     def test_units_take_the_container_from_the_configuration(self):

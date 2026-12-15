@@ -6,9 +6,23 @@
 
 Created by **[Marco Porro](https://www.marcoporro.it)** ([x.com/MarcoPorro](https://x.com/MarcoPorro) · [www.marcoporro.it](https://www.marcoporro.it))
 
-Repository: **[github.com/piermark/omarchy-enterprise](https://github.com/piermark/omarchy-enterprise)** · Version **1.2.0** (tag `v1.2.0`, packages `omarchy-enterprise 1.2.0-8` and `omarchy-enterprise-rdp 1.2.0-1`) · License **[MIT](LICENSE)**
+Repository: **[github.com/piermark/omarchy-enterprise](https://github.com/piermark/omarchy-enterprise)** · Version **1.2.1** (tag `v1.2.1`, packages `omarchy-enterprise 1.2.1-7` and `omarchy-enterprise-rdp 1.2.1-12`) · License **[MIT](LICENSE)**
 
 **Tested on Omarchy 4.6.1** (Hyprland 0.57) on a physical workstation joined to a real Active Directory domain.
+
+**New in 1.2.1**
+
+- **Windows apps with Wine:** programs that work with Wine (7-Zip, PuTTY, WinSCP, Notepad++…) run on Omarchy itself,
+  without the VM; Group Policy chooses Wine or the Windows VM per app.
+- **Windows apps of the VM:** the VM is suspended when unused instead of shut down, apps start at login, Omarchy
+  files open in the right Windows app, automatic reconnection and `winapp doctor`.
+- **Remote Desktop:** the client's drives in `~/tsclient`, several monitors, higher picture quality (60 fps).
+- The Control Center speaks the language chosen in Omarchy.
+
+**Not yet verified live in 1.2.1:** VM suspension and resume, start at login, opening Omarchy files in a Windows app,
+`winapp doctor`, the Group Policy rule for Windows apps and the shared installer folder (all covered by offline tests).
+Printers and smart cards of the Remote Desktop client are not redirected yet. See the
+[availability matrix](docs/availability.md).
 
 **New in 1.2.0**
 
@@ -25,12 +39,6 @@ Repository: **[github.com/piermark/omarchy-enterprise](https://github.com/pierma
   (NTLMv2 verified by the domain), sound and file copy in both directions, and a self-test after updates.
 - **Firewall** page in the Control Center.
 
-**Not yet verified live:** joining a new PC to the domain with *Configure this PC* (the wizard was run on a PC
-already joined), LAPS password rotation (the domain's LAPS policy is read), a Group Policy object with the
-Omarchy templates applied to a PC, write operations of the Active Directory tools, PowerShell on a server, sudo
-inside a remote desktop and reconnection after a network change. **Known issue:** Edge as a Windows app can look
-cut after its window is moved; close and reopen it. See the [availability matrix](docs/availability.md).
-
 Also included, from 1.0.0: **Active Directory administration** (RSAT-style tools), the **login screen for
 Omarchy 4.6**, **SSH for domain groups**, the **proxy** for every account; from 0.6.0: **Remote Desktop with
 Active Directory login** (`mstsc`, TLS, NLA, Kerberos; workstation and multisession modes, console privacy),
@@ -40,16 +48,6 @@ See [Domain Administration](docs/domain-administration.md), [Sign-in and SSH](do
 [Remote Desktop](docs/remote-desktop.md), [Windows VM](docs/windows-vm.md) and the [changelog](CHANGELOG.md).
 
 ![Domain Administration page of the Control Center](assets/screenshots/control-center-domain-administration.png)
-
-| Windows apps on Omarchy | Group Policy |
-| --- | --- |
-| ![Windows apps page of the Control Center](assets/screenshots/control-center-windows-apps.png) | ![Group Policy page of the Control Center](assets/screenshots/control-center-group-policy.png) |
-
-| Workstation fleet | Remote Desktop |
-| --- | --- |
-| ![Workstation fleet dashboard of the Active Directory tools](assets/screenshots/ad-workstation-fleet.png) | ![Remote Desktop page of the Control Center](assets/screenshots/control-center-remote-desktop-resolution.png) |
-
-More: [LAPS password](assets/screenshots/ad-laps.png), [PowerShell on a Windows server](assets/screenshots/ad-powershell.png), [Firewall](assets/screenshots/control-center-firewall.png).
 
 [![License: MIT](assets/license-mit.svg)](LICENSE)
 
@@ -299,7 +297,7 @@ workstation are never closed); `rdp-status --sessions` in the Omarchy menu and t
 **Setup** on a workstation joined to AD:
 
 ```sh
-sudo pacman -U omarchy-enterprise-rdp-1.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U omarchy-enterprise-rdp-1.2.1-12-x86_64.pkg.tar.zst
 sudo net ads dns register -P                  # the workstation name must resolve
 sudo net ads setspn add TERMSRV/ws01.example.com -P
 sudo net ads setspn add TERMSRV/WS01 -P
@@ -413,15 +411,14 @@ Download from **[Releases](https://github.com/piermark/omarchy-enterprise/releas
 
 | Asset | Description |
 | --- | --- |
-| `omarchy-enterprise-1.2.0-release.tar` | **All-in-one release:** both packages, `install-1.2.0.sh`, `SHA256SUMS`, changelog and guides |
-| `omarchy-enterprise-1.2.0-source.tar.gz` | Source archive of Omarchy Enterprise with `SOURCE-SHA256SUMS` |
-| `OmarchyEnterprise-ADMX-1.2.0.zip` | Group Policy templates (ADMX/ADML, en-US and it-IT) for the domain's Central Store |
-| `omarchy-enterprise-rdp-1.2.0.tar.zst` | Source bundle of the Remote Desktop service (hypr-rdp, IronRDP and sspi forks, patched aquamarine, vendored crates, `REVISIONS`) |
-| `Omarchy-Enterprise-User-Guide.pdf` | Illustrated user guide (English), built from `docs/` with `tools/build-user-guide.sh` |
+| `omarchy-enterprise-1.2.1-release.tar` | **All-in-one release:** both packages, `install-1.2.1.sh`, `SHA256SUMS`, changelog and guides |
+| `omarchy-enterprise-1.2.1-source.tar.gz` | Source archive of Omarchy Enterprise with `SOURCE-SHA256SUMS` |
+| `omarchy-enterprise-rdp-1.2.1.tar.zst` | Source bundle of the Remote Desktop service (hypr-rdp, IronRDP and sspi forks, patched aquamarine, vendored crates, `REVISIONS`) |
+| `Omarchy-Enterprise-User-Guide.pdf` | Illustrated user guide (47 pages, English) |
 | `SHA256SUMS` / `SHA256SUMS.asc` | Checksums and their detached OpenPGP signature |
 | `omarchy-enterprise-signing-key.asc` / `release-keyring.gpg` | Public release signing key (armored / binary keyring for `gpgv`) |
-| `omarchy-enterprise-1.2.0-8-any.pkg.tar.zst` (+ `.sig`) | Signed prebuilt package, served by the [signed pacman repository](#install) |
-| `omarchy-enterprise-rdp-1.2.0-1-x86_64.pkg.tar.zst` (+ `.sig`) | Signed Remote Desktop service package (optional) |
+| `omarchy-enterprise-1.2.1-7-any.pkg.tar.zst` (+ `.sig`) | Signed prebuilt package, served by the [signed pacman repository](#install) |
+| `omarchy-enterprise-rdp-1.2.1-12-x86_64.pkg.tar.zst` (+ `.sig`) | Signed Remote Desktop service package (optional) |
 
 Release signing key: **Marco Porro (Omarchy Enterprise) &lt;piermark@gmail.com&gt;**, Ed25519,
 fingerprint **`CDBB 05E0 13F4 F1E8 BBE8  F000 6E3D 9649 B45A DEC7`** (`CDBB05E013F4F1E8BBE8F0006E3D9649B45ADEC7`). Confirm it through an independent channel (for
@@ -438,19 +435,19 @@ sha256sum -c --ignore-missing SHA256SUMS                  # every downloaded fil
 ## Install the prebuilt package
 
 > The signed package is available from the [signed pacman repository](https://piermark.github.io/omarchy-enterprise/x86_64/).
-> Requires x86_64 Omarchy 4.6 or 4.5 (1.2.0 tested on Omarchy 4.6.1). Keep Pacman signature verification enabled.
+> Requires x86_64 Omarchy 4.6 or 4.5 (1.2.1 tested on Omarchy 4.6.1). Keep Pacman signature verification enabled.
 
-1. Download `omarchy-enterprise-1.2.0-8-any.pkg.tar.zst` (and, for Remote Desktop,
-   `omarchy-enterprise-rdp-1.2.0-1-x86_64.pkg.tar.zst`), their `.sig`, `SHA256SUMS`,
+1. Download `omarchy-enterprise-1.2.1-7-any.pkg.tar.zst` (and, for Remote Desktop,
+   `omarchy-enterprise-rdp-1.2.1-12-x86_64.pkg.tar.zst`), their `.sig`, `SHA256SUMS`,
    `SHA256SUMS.asc` and the public key, then verify them as shown above.
 2. Trust the release key in Pacman's keyring and install:
 
    ```sh
    sudo pacman-key --add omarchy-enterprise-signing-key.asc
    sudo pacman-key --lsign-key CDBB05E013F4F1E8BBE8F0006E3D9649B45ADEC7
-   sudo pacman -U omarchy-enterprise-1.2.0-8-any.pkg.tar.zst
+   sudo pacman -U omarchy-enterprise-1.2.1-7-any.pkg.tar.zst
    # optional, on a domain-joined workstation:
-   sudo pacman -U omarchy-enterprise-rdp-1.2.0-1-x86_64.pkg.tar.zst
+   sudo pacman -U omarchy-enterprise-rdp-1.2.1-12-x86_64.pkg.tar.zst
    sudo oe-rdp-setup --allowed-group "domain users@example.com" --sssd-gpo
    ```
 
@@ -465,10 +462,10 @@ sha256sum -c --ignore-missing SHA256SUMS                  # every downloaded fil
 3. **First launch:** as the regular desktop user, open **Omarchy Enterprise** from the
    menu (or run `omarchy-enterprise desktop`), start with Overview, then open
    **Omarchy Enterprise Installer** (`omarchy-enterprise provision-wizard`) to stage and
-   review the Standalone profile. Check `omarchy-enterprise --version` reports `v1.2.0`.
+   review the Standalone profile. Check `omarchy-enterprise --version` reports `v1.2.1`.
 4. **Uninstall:** `sudo pacman -Rns omarchy-enterprise`. Review and roll back any
    deployed policy with `omarchy-enterprise-admin operational rollback` first.
-   `1.2.0-8` upgrades every 1.0.0, 0.6.0 and 0.5.0 package and earlier laboratory builds. Remove Remote Desktop with `sudo pacman -Rns omarchy-enterprise-rdp`.
+   `1.2.1-7` upgrades every 1.2.0, 1.0.0, 0.6.0 and 0.5.0 package and earlier laboratory builds. Remove Remote Desktop with `sudo pacman -Rns omarchy-enterprise-rdp`.
 
 ## Build the package from source
 
@@ -476,15 +473,15 @@ On Omarchy (Arch Linux based) with `base-devel` and `gettext` installed, as a
 regular user:
 
 ```sh
-tar -xzf omarchy-enterprise-1.2.0-source.tar.gz
-cd omarchy-enterprise-1.2.0
+tar -xzf omarchy-enterprise-1.2.1-source.tar.gz
+cd omarchy-enterprise-1.2.1
 sha256sum -c SOURCE-SHA256SUMS
 cd packaging && makepkg --syncdeps      # runs the tests in check()
-sudo pacman -U omarchy-enterprise-1.2.0-8-any.pkg.tar.zst
+sudo pacman -U omarchy-enterprise-1.2.1-7-any.pkg.tar.zst
 ```
 
 The Remote Desktop package builds offline from its source bundle (Rust 1.94 or later,
-`cmake`, `hyprwayland-scanner`): extract `omarchy-enterprise-rdp-1.2.0.tar.zst` next to its
+`cmake`, `hyprwayland-scanner`): extract `omarchy-enterprise-rdp-1.2.1.tar.zst` next to its
 `PKGBUILD` and run `makepkg`; `check()` runs the service tests.
 
 For a byte-reproducible build matching the release, use

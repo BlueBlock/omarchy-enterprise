@@ -5101,8 +5101,8 @@ msgstr "Percorso in Windows (es. C:\\Program Files\\App\\app.exe)"
 msgid "Add to the menu"
 msgstr "Aggiungi al menu"
 
-msgid "Once, in the VM: open a Command Prompt as administrator and run these two lines (Windows 10/11 Pro or Enterprise). Office paths are those of Microsoft 365 / Office 2016-2024; if a program does not open, check its path in Windows (right click on its icon → Open file location)."
-msgstr "Una volta sola, nella VM: apri il Prompt dei comandi come amministratore ed esegui queste due righe (Windows 10/11 Pro o Enterprise). I percorsi di Office sono quelli di Microsoft 365 / Office 2016-2024; se un programma non si apre, controlla il percorso in Windows (clic destro sull'icona → Apri percorso file)."
+msgid "Once, in the VM: open a Command Prompt as administrator and run these three lines (Windows 10/11 Pro or Enterprise: RemoteApp, and the clock synchronized after the VM resumes from suspension). Office paths are those of Microsoft 365 / Office 2016-2024; if a program does not open, check its path in Windows (right click on its icon → Open file location)."
+msgstr "Una volta sola, nella VM: apri il Prompt dei comandi come amministratore ed esegui queste tre righe (Windows 10/11 Pro o Enterprise: RemoteApp e orologio sincronizzato quando la VM riprende dalla sospensione). I percorsi di Office sono quelli di Microsoft 365 / Office 2016-2024; se un programma non si apre, controlla il percorso in Windows (clic destro sull'icona → Apri percorso file)."
 
 msgid "A program opens only when no full Windows desktop session of the same account is open: close the Windows window first."
 msgstr "Un programma si apre solo se non c'è un desktop Windows completo aperto con lo stesso account: chiudi prima la finestra di Windows."
@@ -5151,3 +5151,213 @@ msgstr "Risoluzione del client (monitor fisici spenti)"
 
 msgid "Physical monitor's resolution"
 msgstr "Risoluzione del monitor fisico"
+
+msgid "Windows programs open as their own windows on Omarchy, with an icon in the menu: in the Windows VM (it starts by itself when needed; for example Office) or with Wine on this PC (fast, little memory, the VM stays off; each app in a Wine prefix of its own)."
+msgstr "I programmi Windows si aprono come finestre di Omarchy, con un'icona nel menu: nella VM Windows (parte da sola quando serve; per esempio Office) oppure con Wine su questo PC (veloce, poca memoria, la VM resta spenta; ogni app nel proprio prefisso Wine)."
+
+msgid "The engine of Windows apps is set by Group Policy"
+msgstr "Il motore delle app Windows è deciso dai Criteri di gruppo"
+
+msgid "You can change the engine of the apps without a rule."
+msgstr "Puoi cambiare il motore delle app senza una regola."
+
+msgid "Users cannot change it on this PC."
+msgstr "Gli utenti non possono cambiarlo su questo PC."
+
+msgid "No Windows VM on this PC: apps open with Wine."
+msgstr "Nessuna VM Windows su questo PC: le app si aprono con Wine."
+
+msgid "Configure the Windows VM launcher (section above) for programs that need Windows."
+msgstr "Configura il lanciatore della VM Windows (sezione sopra) per i programmi che richiedono Windows."
+
+msgid "Wine on this PC"
+msgstr "Wine su questo PC"
+
+msgid "your choice"
+msgstr "scelta tua"
+
+msgid "automatic"
+msgstr "automatico"
+
+msgid "Open with"
+msgstr "Apri con"
+
+msgid "Add a Windows app with Wine"
+msgstr "Aggiungi un'app Windows con Wine"
+
+msgid "The program is installed on this PC in a Wine prefix of its own and runs without the Windows VM. Ready profiles know how to install it; any other program can be tried, without promises."
+msgstr "Il programma viene installato su questo PC in un prefisso Wine tutto suo e funziona senza la VM Windows. I profili pronti sanno come installarlo; qualsiasi altro programma si può provare, senza garanzie."
+
+msgid "umu-launcher is not installed"
+msgstr "umu-launcher non è installato"
+
+msgid "An administrator installs it once: sudo pacman -S umu-launcher"
+msgstr "Un amministratore lo installa una volta: sudo pacman -S umu-launcher"
+
+msgid "Profile"
+msgstr "Profilo"
+
+msgid "Program installed (only for other programs, e.g. C:\\Program Files\\App\\app.exe)"
+msgstr "Programma installato (solo per altri programmi, es. C:\\Program Files\\App\\app.exe)"
+
+msgid "none chosen"
+msgstr "nessuno scelto"
+
+msgid "On Linux there is also: %s"
+msgstr "Su Linux c'è anche: %s"
+
+msgid "Works with Wine"
+msgstr "Funziona con Wine"
+
+msgid "Not a ready profile: it may or may not work. Programs that need Windows drivers, Microsoft 365 or Teams need the Windows VM."
+msgstr "Non è un profilo pronto: può funzionare o no. I programmi che richiedono driver Windows, Microsoft 365 o Teams richiedono la VM Windows."
+
+msgid "To be tried"
+msgstr "Da provare"
+
+msgid "Choose the installer"
+msgstr "Scegli il programma di installazione"
+
+msgid "Windows installers"
+msgstr "Programmi di installazione Windows"
+
+msgid "Reading the shared folder…"
+msgstr "Lettura della cartella condivisa…"
+
+msgid "Not read: "
+msgstr "Non letta: "
+
+msgid "No installer for this program in the shared folder"
+msgstr "Nessun programma di installazione per questo programma nella cartella condivisa"
+
+msgid "%d installers found, the last one is chosen"
+msgstr "%d programmi di installazione trovati, scelto l'ultimo"
+
+msgid "Choose a file…"
+msgstr "Scegli un file…"
+
+msgid "From the shared folder"
+msgstr "Dalla cartella condivisa"
+
+msgid "choose the program's installer (.exe or .msi)"
+msgstr "scegli il programma di installazione (.exe o .msi)"
+
+msgid "Installing with Wine… The first time umu-launcher downloads Proton (a few minutes)."
+msgstr "Installazione con Wine… La prima volta umu-launcher scarica Proton (alcuni minuti)."
+
+msgid "%s added to the menu"
+msgstr "%s aggiunto al menu"
+
+msgid "Install and add to the menu"
+msgstr "Installa e aggiungi al menu"
+
+msgid "Needs the Windows VM"
+msgstr "Richiede la VM Windows"
+
+msgid "What works with Wine, what needs the Windows VM"
+msgstr "Cosa funziona con Wine, cosa richiede la VM Windows"
+
+msgid "7-Zip for Linux (7zip) or File Roller"
+msgstr "7-Zip per Linux (7zip) o File Roller"
+
+msgid "PuTTY for Linux (putty) or the terminal's ssh"
+msgstr "PuTTY per Linux (putty) o ssh del terminale"
+
+msgid "FileZilla, or the file manager (sftp://)"
+msgstr "FileZilla, o il gestore file (sftp://)"
+
+msgid "the Omarchy editors"
+msgstr "gli editor di Omarchy"
+
+msgid "Older .NET Framework program (4.x)"
+msgstr "Vecchio programma .NET Framework (4.x)"
+
+msgid "installs .NET Framework 4.8 in the app's prefix first (slow, about 10 minutes); most WinForms tools work, WPF programs often do not"
+msgstr "installa prima .NET Framework 4.8 nel prefisso dell'app (lento, circa 10 minuti); la maggior parte dei programmi WinForms funziona, quelli WPF spesso no"
+
+msgid "Microsoft 365 / Office (Word, Excel, Outlook…)"
+msgstr "Microsoft 365 / Office (Word, Excel, Outlook…)"
+
+msgid "Microsoft 365 activation and its services do not work with Wine"
+msgstr "l'attivazione di Microsoft 365 e i suoi servizi non funzionano con Wine"
+
+msgid "Teams is built on WebView2 and Windows services that Wine does not provide"
+msgstr "Teams si basa su WebView2 e su servizi Windows che Wine non fornisce"
+
+msgid "Programs with anti-cheat, DRM or kernel drivers"
+msgstr "Programmi con anti-cheat, DRM o driver del kernel"
+
+msgid "they need Windows drivers, which Wine cannot load"
+msgstr "richiedono driver Windows, che Wine non può caricare"
+
+msgid "Windows apps"
+msgstr "App Windows"
+
+msgid "Wine is not installed"
+msgstr "Wine non è installato"
+
+msgid "An administrator installs it once: sudo pacman -S wine wine-mono wine-gecko winetricks"
+msgstr "Un amministratore lo installa una volta: sudo pacman -S wine wine-mono wine-gecko winetricks"
+
+msgid "Installing with Wine… (a few minutes)"
+msgstr "Installazione con Wine… (alcuni minuti)"
+
+msgid "Program without installation (.exe)"
+msgstr "Programma senza installazione (.exe)"
+
+msgid "Copy the program's whole folder"
+msgstr "Copia tutta la cartella del programma"
+
+msgid "For programs that need the files next to them (DLL, settings)."
+msgstr "Per i programmi che hanno bisogno dei file accanto (DLL, impostazioni)."
+
+msgid "The .exe is copied into the app's own Wine prefix and added to the menu: the original can stay on a USB stick or a network folder."
+msgstr "Il file .exe viene copiato nel prefisso Wine dell'app e aggiunto al menu: l'originale può restare su una chiavetta USB o in una cartella di rete."
+
+msgid "Tested on Omarchy Enterprise"
+msgstr "Provata su Omarchy Enterprise"
+
+msgid "Reported working with Wine: to be tried"
+msgstr "Segnalata funzionante con Wine: da provare"
+
+msgid "Choose the program"
+msgstr "Scegli il programma"
+
+msgid "KeePassXC (it opens the same .kdbx files)"
+msgstr "KeePassXC (apre gli stessi file .kdbx)"
+
+msgid "the Omarchy image viewer"
+msgstr "il visualizzatore di immagini di Omarchy"
+
+msgid "the Omarchy PDF viewer"
+msgstr "il lettore PDF di Omarchy"
+
+msgid "Adobe Acrobat (Reader or Pro)"
+msgstr "Adobe Acrobat (Reader o Pro)"
+
+msgid "its protected mode and the Adobe account sign-in do not work reliably with Wine"
+msgstr "la modalità protetta e l'accesso con account Adobe non funzionano in modo affidabile con Wine"
+
+msgid "Programs with USB license keys, smart card signing or device drivers"
+msgstr "Programmi con chiavette di licenza USB, firma con smart card o driver di periferiche"
+
+msgid "Client drives"
+msgstr "Unità del client"
+
+msgid "Drives the user shares in mstsc appear in ~/tsclient"
+msgstr "Le unità condivise in mstsc compaiono in ~/tsclient"
+
+msgid "%d programs found in the VM (list updated %s)"
+msgstr "%d programmi trovati nella VM (elenco aggiornato %s)"
+
+msgid "Diagnose Windows apps"
+msgstr "Diagnosi delle app Windows"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Warning"
+msgstr "Da controllare"
+
+msgid "Problem"
+msgstr "Problema"

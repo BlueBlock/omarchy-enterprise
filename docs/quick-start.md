@@ -1,9 +1,8 @@
 # Quick start
 
 Start on a disposable evaluation system as a regular user. Download the source
-archive `omarchy-enterprise-1.2.0-source.tar.gz` from the [`v1.2.0` release](https://github.com/piermark/omarchy-enterprise/releases/tag/v1.2.0).
-Extract it, open a terminal in the extracted `omarchy-enterprise-1.2.0`
-directory, and run:
+archive for `v0.5.0` after the maintainer publishes it. Extract it,
+open a terminal in the extracted `omarchy-enterprise` directory, and run:
 
 ```sh
 sha256sum -c SOURCE-SHA256SUMS

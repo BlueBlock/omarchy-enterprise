@@ -51,6 +51,30 @@ Non configurato: il PC mantiene la propria impostazione.</string>
       <string id="Port">Porta</string>
       <string id="Exceptions">Eccezioni (indirizzi raggiunti direttamente)</string>
       <string id="RemoteDesktopFrom">Indirizzi o reti</string>
+      <string id="WindowsApps">App Windows: Wine o VM Windows</string>
+      <string id="WindowsApps_Help">Sceglie come si aprono le app Windows del menu di Omarchy: con Wine sul PC stesso (veloce, poca memoria, ogni app nel proprio prefisso Wine) oppure nella VM Windows del PC (RemoteApp).
+
+Motore predefinito: Automatico = decide il profilo dell'app (7-Zip, PuTTY, WinSCP, Notepad++ e vecchi programmi .NET: Wine; Microsoft 365, Teams, programmi con anti-cheat o DRM: VM); un programma senza profilo si apre nella VM, oppure con Wine se il PC non ha la VM.
+
+Regole per app: nome del valore = profilo (7zip, putty, winscp, notepadpp, dotnet, microsoft-365, teams) o file del programma (es. winword.exe); valore = auto, wine o vm. Una regola vince sempre; Wine si usa per un programma che richiede la VM solo se una regola lo chiede esplicitamente.
+
+Gli utenti possono scegliere: se disattivato, gli utenti non possono cambiare il motore delle loro app.
+
+Cartella condivisa dei programmi di installazione (es. \\server\software\windows-apps): programmi di installazione proposti quando si aggiunge un'app con Wine, letti con il ticket Kerberos dell'utente. Nulla viene scaricato da internet.
+
+Runtime Wine: Sistema = il pacchetto wine del PC (firmato, nessun download; un aggiornamento di wine può cambiare un'app). umu-launcher = Proton fissato per app, isolato dagli aggiornamenti; scarica lo Steam Linux Runtime da repo.steampowered.com, che i firewall bloccano spesso come applicazione Steam (categoria Game).
+
+Disattivato o Non configurato: ogni utente sceglie (Automatico come predefinito).</string>
+      <string id="EngineAuto">Automatico (per profilo)</string>
+      <string id="EngineWine">Wine sul PC</string>
+      <string id="EngineVm">VM Windows</string>
+      <string id="DefaultEngine">Motore predefinito</string>
+      <string id="AllowUserChoice">Gli utenti possono cambiare il motore delle loro app</string>
+      <string id="Engines">Regole per app (profilo o programma → auto, wine, vm)</string>
+      <string id="InstallerShare">Cartella condivisa dei programmi di installazione</string>
+      <string id="WineRuntime">Runtime Wine per le nuove app</string>
+      <string id="WineRuntimeSystem">Wine del sistema (pacchetti Arch, nessun download)</string>
+      <string id="WineRuntimeUmu">umu-launcher con Proton fissato (serve repo.steampowered.com)</string>
     </stringTable>
     <presentationTable>
       <presentation id="RemoteDesktop">
@@ -75,6 +99,13 @@ Non configurato: il PC mantiene la propria impostazione.</string>
       </presentation>
       <presentation id="Administrators">
         <listBox refId="Groups">Gruppi AD</listBox>
+      </presentation>
+      <presentation id="WindowsApps">
+        <dropdownList refId="DefaultEngine" defaultItem="0" noSort="true">Motore predefinito</dropdownList>
+        <checkBox refId="AllowUserChoice" defaultChecked="true">Gli utenti possono cambiare il motore delle loro app</checkBox>
+        <listBox refId="Engines">Regole per app (profilo o programma → auto, wine, vm)</listBox>
+        <textBox refId="InstallerShare"><label>Cartella condivisa dei programmi di installazione</label></textBox>
+        <dropdownList refId="WineRuntime" defaultItem="0" noSort="true">Runtime Wine per le nuove app</dropdownList>
       </presentation>
     </presentationTable>
   </resources>

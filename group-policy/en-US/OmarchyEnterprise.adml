@@ -51,6 +51,30 @@ Not configured: the PC keeps its own setting.</string>
       <string id="Port">Port</string>
       <string id="Exceptions">Exceptions (addresses reached directly)</string>
       <string id="RemoteDesktopFrom">Addresses or networks</string>
+      <string id="WindowsApps">Windows apps: Wine or Windows VM</string>
+      <string id="WindowsApps_Help">Chooses how the Windows apps in the Omarchy menu open: with Wine on the PC itself (fast, little memory, each app in its own Wine prefix) or in the PC's Windows VM (RemoteApp).
+
+Default engine: Automatic = the app's profile decides (7-Zip, PuTTY, WinSCP, Notepad++ and older .NET tools: Wine; Microsoft 365, Teams, programs with anti-cheat or DRM: VM); a program without a profile opens in the VM, or with Wine when the PC has no VM.
+
+Rules per app: value name = profile (7zip, putty, winscp, notepadpp, dotnet, microsoft-365, teams) or program file (e.g. winword.exe); value = auto, wine or vm. A rule always wins; Wine is used for a program that needs the VM only when a rule asks for it explicitly.
+
+Users may choose: when cleared, users cannot change the engine of their apps.
+
+Shared folder of the installers (e.g. \\server\software\windows-apps): installers offered when an app is added with Wine, read with the user's Kerberos ticket. Nothing is downloaded from the internet.
+
+Wine runtime: System = the wine package of the PC (signed, no downloads; an update of wine may change an app). umu-launcher = Proton pinned per app, isolated from updates; it downloads the Steam Linux Runtime from repo.steampowered.com, which firewalls often block as the application Steam (category Game).
+
+Disabled or Not configured: each user chooses (Automatic by default).</string>
+      <string id="EngineAuto">Automatic (by profile)</string>
+      <string id="EngineWine">Wine on the PC</string>
+      <string id="EngineVm">Windows VM</string>
+      <string id="DefaultEngine">Default engine</string>
+      <string id="AllowUserChoice">Users may change the engine of their apps</string>
+      <string id="Engines">Rules per app (profile or program → auto, wine, vm)</string>
+      <string id="InstallerShare">Shared folder of the installers</string>
+      <string id="WineRuntime">Wine runtime for new apps</string>
+      <string id="WineRuntimeSystem">Wine of the system (Arch packages, nothing downloaded)</string>
+      <string id="WineRuntimeUmu">umu-launcher with pinned Proton (needs repo.steampowered.com)</string>
     </stringTable>
     <presentationTable>
       <presentation id="RemoteDesktop">
@@ -75,6 +99,13 @@ Not configured: the PC keeps its own setting.</string>
       </presentation>
       <presentation id="Administrators">
         <listBox refId="Groups">AD groups</listBox>
+      </presentation>
+      <presentation id="WindowsApps">
+        <dropdownList refId="DefaultEngine" defaultItem="0" noSort="true">Default engine</dropdownList>
+        <checkBox refId="AllowUserChoice" defaultChecked="true">Users may change the engine of their apps</checkBox>
+        <listBox refId="Engines">Rules per app (profile or program → auto, wine, vm)</listBox>
+        <textBox refId="InstallerShare"><label>Shared folder of the installers</label></textBox>
+        <dropdownList refId="WineRuntime" defaultItem="0" noSort="true">Wine runtime for new apps</dropdownList>
       </presentation>
     </presentationTable>
   </resources>

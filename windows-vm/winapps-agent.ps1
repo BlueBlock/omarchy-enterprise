@@ -46,11 +46,20 @@ function G{
    L "placed a window at $tg (border $($b[0]),$($b[1]); Windows now $($r.L),$($r.T) $($r.R-$r.L)x$($r.B-$r.T))"}}
  $m="$($want.Count)/$n";if($m -ne $script:gm){$script:gm=$m;L "geometry: $($want.Count) Omarchy windows, $n matched"}
 }
+# Which program owns each window title: the launcher gives each app window its own window class in Omarchy
+# (oe-winapp-<app>) from it. Only titles with one window, as for geometry; written when it changes.
+function O{
+ try{$o=[OE.W]::Owners()}catch{return}
+ $t=New-Object Text.StringBuilder;$px=@{}
+ foreach($k in $o.Keys){$i=$o[$k];if(-not $px.ContainsKey($i)){$x='';try{$x=(Get-Process -Id $i -ErrorAction Stop).Path}catch{};$px[$i]=$x}
+  if($px[$i]){[void]$t.Append($k.Replace("`t",' ')+"`t"+$px[$i]+"`n")}}
+ $v=$t.ToString();if($v -ne $script:ow){$script:ow=$v;try{[IO.File]::WriteAllText("$q\owners.tmp",$v,(New-Object Text.UTF8Encoding $false));Move-Item -LiteralPath "$q\owners.tmp" -Destination "$q\owners.txt" -Force}catch{}}
+}
 $fresh=$false;$mx=New-Object Threading.Mutex($false,'Local\OmarchyEnterpriseWinApps',[ref]$fresh)
 if(-not $fresh){L 'previous apps session still open: logging off';try{[IO.File]::WriteAllText("$q\agent.stale",'1');Remove-Item -LiteralPath "$q\agent.alive" -Force -ErrorAction SilentlyContinue;[IO.File]::WriteAllText("$q\agent.ended",'1')}catch{};logoff;return}
 function I{try{[IO.File]::ReadAllText("$q\connection.id").Trim()}catch{''}}
 $cid=I
-L 'start';$known=@{};$last=@{};$gm=$null;$z=$null;$me=[Diagnostics.Process]::GetCurrentProcess();$seen=$false;$idle=0;$start=Get-Date
+L 'start';$scanned=$false;$t1=Get-Date;$ow=$null;$known=@{};$last=@{};$gm=$null;$z=$null;$me=[Diagnostics.Process]::GetCurrentProcess();$seen=$false;$idle=0;$start=Get-Date
 while($true){
  A
  # A new connection to this session (Windows does not start the program again on reconnection): hand over to the
@@ -59,14 +68,21 @@ while($true){
  Get-ChildItem -LiteralPath $q -Filter *.req -ErrorAction SilentlyContinue|Sort-Object Name|ForEach-Object{
   $p='';try{$p=[IO.File]::ReadAllText($_.FullName).Trim()}catch{}
   Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
-  if($p -eq '#scan'){S;$start=Get-Date}
-  elseif($p -match '^[A-Za-z]:\\[^"<>|*?\x00-\x1f]+\.[Ee][Xx][Ee]$' -and $p -notmatch '\.\.'){try{Start-Process -FilePath $p;L "run $p"}catch{L "fail $p $($_.Exception.Message)"}}
+  # "program" or "program<TAB>file": the file is in the Omarchy home shared as \\tsclient\home (never logged)
+  $a='';if($p.Contains("`t")){$a=$p.Substring($p.IndexOf("`t")+1);$p=$p.Substring(0,$p.IndexOf("`t"))}
+  if($p -eq '#scan'){S;$scanned=$true;$start=Get-Date}
+  elseif($p -match '^[A-Za-z]:\\[^"<>|*?\x00-\x1f]+\.[Ee][Xx][Ee]$' -and $p -notmatch '\.\.'){
+   if($a -eq ''){try{Start-Process -FilePath $p;L "run $p"}catch{L "fail $p $($_.Exception.Message)"}}
+   elseif($a -match '^\\\\tsclient\\home\\[^"\x00-\x1f]+$' -and $a -notmatch '\\\.\.\\'){try{Start-Process -FilePath $p -ArgumentList ('"'+$a+'"');L "run $p with a file"}catch{L "fail $p $($_.Exception.Message)"}}
+   else{L 'refused file'}}
   else{L 'refused request'}}
  $w=@(Get-Process -ErrorAction SilentlyContinue|Where-Object{$_.SessionId -eq $me.SessionId -and $_.Id -ne $me.Id -and $_.MainWindowHandle -ne 0})
- if($z -eq $null){try{Add-Type -Namespace OE -Name W -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r); [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i); public struct RECT { public int L; public int T; public int R; public int B; } [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f); [DllImport("user32.dll")] static extern bool EnumWindows(EP cb, IntPtr l); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int n); public static int[] Border(IntPtr h) { RECT w, f; if (!GetWindowRect(h, out w) || DwmGetWindowAttribute(h, 9, out f, 16) != 0) return new int[] { 0, 0 }; return new int[] { f.L - w.L, f.T - w.T }; } public delegate bool EP(IntPtr h, IntPtr l); public static System.Collections.Generic.Dictionary<string, IntPtr> Titled() { var d = new System.Collections.Generic.Dictionary<string, IntPtr>(); var dup = new System.Collections.Generic.HashSet<string>(); EnumWindows(delegate (IntPtr h, IntPtr l) { if (!IsWindowVisible(h)) return true; var b = new System.Text.StringBuilder(1024); if (GetWindowText(h, b, 1024) <= 0) return true; string t = b.ToString(); if (d.ContainsKey(t)) dup.Add(t); else d[t] = h; return true; }, IntPtr.Zero); foreach (var t in dup) d.Remove(t); return d; }';$z=$true;L "desktop $([OE.W]::GetSystemMetrics(78))x$([OE.W]::GetSystemMetrics(79))"}catch{$z=$false;L 'no window restore'}}
+ if($z -eq $null){try{Add-Type -Namespace OE -Name W -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r); [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i); public struct RECT { public int L; public int T; public int R; public int B; } [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f); [DllImport("user32.dll")] static extern bool EnumWindows(EP cb, IntPtr l); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int n); public static int[] Border(IntPtr h) { RECT w, f; if (!GetWindowRect(h, out w) || DwmGetWindowAttribute(h, 9, out f, 16) != 0) return new int[] { 0, 0 }; return new int[] { f.L - w.L, f.T - w.T }; } public delegate bool EP(IntPtr h, IntPtr l); public static System.Collections.Generic.Dictionary<string, IntPtr> Titled() { var d = new System.Collections.Generic.Dictionary<string, IntPtr>(); var dup = new System.Collections.Generic.HashSet<string>(); EnumWindows(delegate (IntPtr h, IntPtr l) { if (!IsWindowVisible(h)) return true; var b = new System.Text.StringBuilder(1024); if (GetWindowText(h, b, 1024) <= 0) return true; string t = b.ToString(); if (d.ContainsKey(t)) dup.Add(t); else d[t] = h; return true; }, IntPtr.Zero); foreach (var t in dup) d.Remove(t); return d; } [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); public static System.Collections.Generic.Dictionary<string, int> Owners() { var o = new System.Collections.Generic.Dictionary<string, int>(); foreach (var e in Titled()) { uint p; GetWindowThreadProcessId(e.Value, out p); o[e.Key] = (int)p; } return o; }';$z=$true;L "desktop $([OE.W]::GetSystemMetrics(78))x$([OE.W]::GetSystemMetrics(79))"}catch{$z=$false;L 'no window restore'}}
  if($z){foreach($x in $w){try{$h="$($x.MainWindowHandle)";if(-not $known.ContainsKey($h)){$known[$h]=1;$r=New-Object OE.W+RECT;[void][OE.W]::GetWindowRect($x.MainWindowHandle,[ref]$r);L "window $($x.ProcessName) at $($r.L),$($r.T) size $($r.R-$r.L)x$($r.B-$r.T)"}}catch{}
   try{if([OE.W]::IsZoomed($x.MainWindowHandle)){[void][OE.W]::ShowWindow($x.MainWindowHandle,9);$last.Remove("$($x.MainWindowHandle)");$r=New-Object OE.W+RECT;[void][OE.W]::GetWindowRect($x.MainWindowHandle,[ref]$r);L "restored $($x.ProcessName) to $($r.L),$($r.T) size $($r.R-$r.L)x$($r.B-$r.T)"}}catch{}}}
- if($z){G}
+ if($z){G;O}
+ # The list of programs is refreshed by itself once per connection (the Control Center shows the last one)
+ if(-not $scanned -and ((Get-Date)-$t1).TotalSeconds -ge 20){$scanned=$true;S}
  if($w.Count -gt 0){$seen=$true;$idle=0}else{$idle++}
  if(($seen -and $idle -ge 240) -or (-not $seen -and ((Get-Date)-$start).TotalSeconds -ge 180)){
   L "end seen=$seen"

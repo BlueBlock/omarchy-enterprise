@@ -2,23 +2,23 @@
 
 Omarchy Enterprise was developed on a real, physical Omarchy workstation (the
 *reference workstation*) joined to a real Active Directory domain, not only
-with offline tests or simulated environments. Version 1.2.0 was tested on
+with offline tests or simulated environments. Version 1.2.1 was tested on
 **Omarchy 4.6** (Hyprland 0.57, aquamarine 0.16) on that workstation. This matrix
 separates what was exercised there from what still needs acceptance for the
-released 1.2.0 packages (`omarchy-enterprise 1.2.0-8`,
-`omarchy-enterprise-rdp 1.2.0-1`).
+released 1.2.1 packages (`omarchy-enterprise 1.2.1-7`,
+`omarchy-enterprise-rdp 1.2.1-12`).
 
 | Status | Meaning |
 | --- | --- |
-| `IMPLEMENTED` | The feature is present in 1.2.0. |
-| `OFFLINE_TESTED` | The regression tests (408 for the Control Center and tools, 840 for the Remote Desktop service) cover the stated scope with fixtures and adapters. |
+| `IMPLEMENTED` | The feature is present in 1.2.1. |
+| `OFFLINE_TESTED` | The regression tests (534 for the Control Center and tools, 880 for the Remote Desktop service) cover the stated scope with fixtures and adapters. |
 | `REFERENCE_HOST_TESTED` | Functionally exercised on the reference workstation during development, within the stated scope. |
 | `PENDING_RELEASE_ACCEPTANCE` | Still to be accepted for the released package, for example on a clean Omarchy installation, or only partially exercised so far. |
-| `ROADMAP` | Future work; not available in 1.2.0. |
+| `ROADMAP` | Future work; not available in 1.2.1. |
 
 | Workflow | Status | Scope already tested | Remaining acceptance (`PENDING_RELEASE_ACCEPTANCE`) |
 | --- | --- | --- | --- |
-| Standalone deployment, rollback and packaging | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: Standalone deployment and rollback, package upgrades. Clean Arch environment: the signed package installed (tested with the earlier `0.5.0-1` release) from the signed pacman repository with database and package signatures verified, 0 altered files, clean removal. Offline: staging, dry run and package verification. | Full installation on a clean Omarchy 4.6 workstation. |
+| Standalone deployment, rollback and packaging | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: Standalone deployment and rollback, package upgrades. Clean Arch environment: the signed `0.5.0-1` package installed from the signed pacman repository with database and package signatures verified, 0 altered files, clean removal. Offline: staging, dry run and package verification. | Full installation on a clean Omarchy 4.6 workstation. |
 | GTK4 Control Center | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: native GTK4/Libadwaita launch and navigation. Offline: UI models and translations. | Launch from the released package on a clean Omarchy installation. |
 | Active Directory, Samba, SSSD and Kerberos | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: domain enrollment with Samba ADS, machine trust and Winbind verification, SSSD configuration with NSS and PAM integration, Kerberos authentication and ticket acquisition. Offline: configuration review and diagnostics. | Repeat enrollment with the released package on a clean Omarchy installation. |
 | Graphical login and multi-user | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation, Omarchy 4.6: Enterprise greetd login screen with the domain / this computer selector (domain and local accounts), directory sources restored after Omarchy updates; earlier, SDDM graphical login with domain and local accounts, domain home directory provisioning, administrative permissions and multi-user integration. Offline: review and opt-in staging. | Clean-install integration, including login after a system upgrade. |
@@ -26,6 +26,8 @@ released 1.2.0 packages (`omarchy-enterprise 1.2.0-8`,
 | Printers (CUPS) | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` (partial) | Reference workstation: CUPS printer discovery and queue inspection. Offline: discovery adapters and IPP/IPPS queue plans. | Queue mutations (creation, endpoint updates, undo) and their recovery. |
 | Enterprise Guard, backup and recovery | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: Guard baseline checks and its Pacman hook, configuration backup and recovery. Offline: policy and scoped recovery. | Clean-install acceptance and site-specific hook review. |
 | Optional Windows workspace | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: Windows virtual machines with Dockur, Docker and QEMU, VM storage configuration and the manual startup policy. Offline: planning and adapter behavior. | Loopback FreeRDP connection path and network isolation of the guest on a clean installation; licensed media remain the user's responsibility. |
+| Windows apps with Wine (Control Center → Windows VM, `winapp add-wine`, Group Policy *Windows apps: Wine or Windows VM*) | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` (partial) | Reference workstation, Omarchy 4.6.1: 7-Zip and PuTTY installed and run with the system `wine` package, each in its own prefix. Offline: profiles, prefix handling, policy and installer-folder logic. | The other profiles (WinSCP, Notepad++, KeePass 2, IrfanView, WinMerge, Sumatra PDF), the umu-launcher runtime, the Group Policy rule and the shared installer folder live. |
+| Windows VM apps: suspension, start at login, file opening, reconnection, `winapp doctor` | `IMPLEMENTED`, `OFFLINE_TESTED` | Offline: launcher, idle timer, path translation, window classes, doctor checks. | Live: suspension and resume, start at login, opening Omarchy files in a Windows app, `winapp doctor`. |
 | Remote Desktop with Active Directory login (`omarchy-enterprise-rdp`) | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation, Windows 10 `mstsc` against a real AD domain: TLS and NLA with Kerberos through the computer account (user-to-user), authorization by AD groups, refusal of NTLM by name, workstation takeover, multisession with independent Hyprland desktops for two AD users and for the same user, one session per user, console privacy (monitor off, local input disabled, lock on disconnect), installed from the package. Offline: 839 tests (service) and 325 (Control Center). | Connections by IP address (NTLMv2 verified by the domain through winbind), rejection of a user outside the allowed groups and of a disabled account (not tested: no test accounts), live test of the take-over, disconnected and idle timeouts, clean-install acceptance, independent security review. |
 | Remote Desktop management in the Control Center, terminal menu and update compatibility | `IMPLEMENTED`, `OFFLINE_TESTED`, `REFERENCE_HOST_TESTED` | Reference workstation: live service status, settings, sessions, compatibility check after updates, icon and Italian translation. Offline: rebuild of the remote-session patch from the official aquamarine 0.15.1 source (also applies to 0.16.0). | Live rebuild after an aquamarine upgrade. |
 | LDAP directory, contacts and calendars (Thunderbird, CardDAV, CalDAV, vCard) | `IMPLEMENTED`, `OFFLINE_TESTED` | Offline: SSSD LDAP domain, Thunderbird AutoConfig and vCard validation, apply with rollback. | Live test against an LDAP server and a CardDAV/CalDAV server. |

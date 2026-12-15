@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 pkgname=omarchy-enterprise
-pkgver=1.2.0
-pkgrel=8
+pkgver=1.2.1
+pkgrel=7
 pkgdesc='Workstation policy and administration tools for Omarchy Linux'
 arch=('any')
 url='https://github.com/piermark/omarchy-enterprise'
@@ -26,6 +26,11 @@ optdepends=('python-gobject: native Control Center and installer bindings'
             'krb5: Kerberos tools and cache probe'
             'python-pywinrm: Active Directory tools (DHCP, DNS server settings, CA, DFS, shares via WinRM)'
             'python-pykerberos: Active Directory tools, Kerberos for WinRM (used by python-pywinrm)'
+            'wine: Windows apps with Wine on this PC'
+            'wine-mono: Windows apps with Wine (.NET programs)'
+            'wine-gecko: Windows apps with Wine (embedded web pages)'
+            'winetricks: Windows apps with Wine (.NET Framework profile)'
+            'umu-launcher: Windows apps with Wine, Proton runtime chosen by Group Policy (needs repo.steampowered.com)'
             'samba: AD trust, Samba and Winbind checks'
             'smbclient: Kerberos-only SMB connectivity test'
             'sssd: enterprise identity checks'
@@ -109,7 +114,15 @@ package() {
     install -Dm755 windows-vm/omarchy-enterprise-windows "$pkgdir/usr/bin/omarchy-enterprise-windows"
     install -Dm644 windows-vm/winapps-agent.ps1 "$pkgdir/usr/share/$pkgname/winapps-agent.ps1"
     install -Dm644 -t "$pkgdir/usr/lib/systemd/system" \
-        windows-vm/omarchy-enterprise-windows-start.service windows-vm/omarchy-enterprise-windows-stop.service
+        windows-vm/omarchy-enterprise-windows-start.service windows-vm/omarchy-enterprise-windows-stop.service \
+        windows-vm/omarchy-enterprise-windows-pause.service windows-vm/omarchy-enterprise-windows-idle.service \
+        windows-vm/omarchy-enterprise-windows-idle.timer
+    # Suspension after SUSPEND_AFTER_MINUTES without connections: on for every installation (does nothing without the VM)
+    install -dm755 "$pkgdir/usr/lib/systemd/system/timers.target.wants"
+    ln -s ../omarchy-enterprise-windows-idle.timer "$pkgdir/usr/lib/systemd/system/timers.target.wants/omarchy-enterprise-windows-idle.timer"
+    install -Dm755 windows-vm/omarchy-enterprise-windows-idle "$pkgdir/usr/lib/omarchy-enterprise/omarchy-enterprise-windows-idle"
+    install -Dm644 windows-vm/omarchy-enterprise-windows-prestart.desktop \
+        "$pkgdir/etc/xdg/autostart/omarchy-enterprise-windows-prestart.desktop"
     install -Dm644 windows-vm/50-omarchy-enterprise-windows.rules "$pkgdir/usr/share/polkit-1/rules.d/50-omarchy-enterprise-windows.rules"
     install -Dm644 windows-vm/windows-vm.conf.example "$pkgdir/usr/share/$pkgname/windows-vm.conf.example"
     install -Dm644 windows-vm/omarchy-enterprise-windows.desktop "$pkgdir/usr/share/applications/omarchy-enterprise-windows.desktop"

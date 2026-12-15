@@ -1,7 +1,7 @@
 # Installation and evaluation
 
 The supported target is an x86_64 workstation running Omarchy 4.6 or 4.5,
-which is based on Arch Linux. Version 1.2.0 was tested on Omarchy 4.6.1 (Hyprland
+which is based on Arch Linux. Version 1.2.1 was tested on Omarchy 4.6.1 (Hyprland
 0.57) on a real reference workstation joined to a real Active Directory domain;
 earlier versions were exercised on Omarchy 4.5, and the signed package was
 installed from the signed pacman repository in a clean Arch environment.
@@ -45,21 +45,16 @@ lists the acceptance still pending; evaluate on a disposable system first.
 
 ## Manually verified package installation
 
-The Arch package `omarchy-enterprise-1.2.0-8-any.pkg.tar.zst` (Pacman version
-`1.2.0-8`) is signed with the release key and served by the signed pacman
-repository; the optional Remote Desktop package is
-`omarchy-enterprise-rdp-1.2.0-1-x86_64.pkg.tar.zst`. Both, with their `.sig`,
-`SHA256SUMS` and `SHA256SUMS.asc`, are also in the
-[v1.2.0 release](https://github.com/piermark/omarchy-enterprise/releases/tag/v1.2.0). To verify and install the package file by hand, follow these steps.
+The Arch package `omarchy-enterprise-0.5.0-1-any.pkg.tar.zst` (Pacman version
+`0.5.0-1`) is signed with the release key and served by the signed pacman
+repository. To verify and install the package file by hand, follow these steps.
 
 1. Use a regular desktop session for the graphical workflow. The native
    interface needs PyGObject, GTK 4.8 or later and Libadwaita 1.4 or later.
    The bootstrap checks writable Btrfs, ext4, XFS or ZFS mounts with at
    least 128 MiB free for both `/usr` and `/var`. Pacman determines actual
    dependency transaction space requirements.
-2. Obtain the package, detached signature, `SHA256SUMS`, `SHA256SUMS.asc` and
-   the OpenPGP release keyring (`release-keyring.gpg`, from the
-   [v1.2.0 release](https://github.com/piermark/omarchy-enterprise/releases/tag/v1.2.0).
+2. Obtain the package, detached signature and OpenPGP release keyring.
    Confirm the full primary fingerprint `CDBB05E013F4F1E8BBE8F0006E3D9649B45ADEC7` through an independent
    trusted channel. Verify the checksum list signature with
    `gpgv --keyring ./release-keyring.gpg SHA256SUMS.asc SHA256SUMS`,
@@ -98,7 +93,7 @@ Install `omarchy-enterprise-rdp` on a workstation joined to Active Directory, th
 configure it once:
 
 ```sh
-sudo pacman -U omarchy-enterprise-rdp-1.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U omarchy-enterprise-rdp-1.2.1-12-x86_64.pkg.tar.zst
 sudo oe-rdp-setup --allowed-group "domain users@example.com" --sssd-gpo
 ```
 

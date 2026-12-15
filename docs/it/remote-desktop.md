@@ -1,4 +1,4 @@
-# Desktop remoto (Omarchy Enterprise 1.2.0)
+# Desktop remoto (Omarchy Enterprise 1.2.1)
 
 Collegati da Windows con **Connessione Desktop remoto (mstsc)** a una postazione Omarchy unita ad
 Active Directory ed entra con l'account di dominio, come su un PC Windows.
@@ -23,7 +23,7 @@ Active Directory ed entra con l'account di dominio, come su un PC Windows.
 ## Installazione
 
 ```sh
-sudo pacman -U omarchy-enterprise-rdp-1.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U omarchy-enterprise-rdp-1.2.1-12-x86_64.pkg.tar.zst
 sudo oe-rdp-setup --allowed-group "domain users@example.com" --sssd-gpo
 ```
 
@@ -55,7 +55,22 @@ mai vedere la password. NTLMv1 non è mai accettato. Per consentire solo le conn
 `allow_ip_logon = false` (Control Center: *Consenti connessioni per indirizzo IP*).
 
 Il suono esce dal PC client (*Riproduci in questo computer*) e i file si copiano e incollano nei due
-sensi tramite gli appunti. Non sono disponibili il reindirizzamento di unità, stampanti e smart card.
+sensi tramite gli appunti.
+
+**Unità.** In mstsc, *Risorse locali → Altro… → Unità*: le unità scelte compaiono su Omarchy in
+`~/tsclient/<lettera>` (per esempio `~/tsclient/C`) per tutta la connessione. Per disattivarle a tutti:
+`drive_redirection = false` (Control Center: *Unità del client*).
+
+**Più monitor.** In mstsc, *Schermo → Usa tutti i monitor per la sessione remota*: ogni monitor del client
+diventa un monitor in Hyprland, nella stessa posizione, con i suoi workspace. Viaggiano come una sola
+immagine video di al massimo 3840×2160 in totale, che mstsc mostra come un solo monitor largo (come
+`mstsc /span`): ogni schermo mostra la sua parte alla risoluzione piena. Due Full HD affiancati sì, due QHD no
+(diventano un solo monitor anche in Hyprland). Un cambio dei monitor durante la connessione vale dalla connessione successiva. La sessione
+mostrata sul monitor fisico (`seat_resolution = "monitor"`) resta su un monitor.
+
+Stampanti e smart card non sono ancora disponibili (stampanti previste nella prossima versione).
+
+**Qualità.** 60 fotogrammi al secondo, 20 Mbit/s, qualità H.264 18, codifica sulla GPU: pensata per la LAN.
 
 ## Sessioni
 

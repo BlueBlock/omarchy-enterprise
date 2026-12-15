@@ -281,16 +281,36 @@ def parser():
     gpupdate.add_argument("--dry-run", action="store_true", help="show what would change, change nothing")
     gpupdate.add_argument("--laps-reset", action="store_true", help="change the LAPS password of the local administrator now")
     commands.add_parser("gpresult", help="Group Policy applied to this PC")
-    winapp = commands.add_parser("winapp", help="programs of the Windows VM as Omarchy apps (RemoteApp)")
+    winapp = commands.add_parser("winapp", help="Windows programs as Omarchy apps (Windows VM or Wine)")
     winapp_actions = winapp.add_subparsers(dest="winapp_action", required=True)
     winapp_actions.add_parser("list", help="the Windows apps in this user's menu")
     winapp_add = winapp_actions.add_parser("add", help="add a program of the Windows VM to the menu")
     winapp_add.add_argument("name")
     winapp_add.add_argument("program", help=r"path in Windows, e.g. C:\Program Files\App\app.exe")
     winapp_actions.add_parser("remove", help="remove an app from the menu").add_argument("id")
-    winapp_actions.add_parser("run", help="open an app").add_argument("id")
+    winapp_run = winapp_actions.add_parser("run", help="open an app, with a file if given")
+    winapp_run.add_argument("id")
+    winapp_run.add_argument("file", nargs="?", help="file to open (VM apps: a file in the home folder)")
+    winapp_actions.add_parser("doctor", help="why Windows apps of the VM do not open: VM, RemoteApp, sessions, account")
+    winapp_watch = winapp_actions.add_parser("window-watch", help=argparse.SUPPRESS)
+    winapp_watch.add_argument("run_dir")
+    winapp_watch.add_argument("owner_pid", type=int)
     winapp_actions.add_parser("presets", help="ready-made programs and the registry lines for the VM")
     winapp_actions.add_parser("scan", help="list the programs of the VM's Start menu (starts the VM if needed)")
+    winapp_actions.add_parser("profiles", help="ready-made profiles: what works with Wine and what needs the VM")
+    winapp_wine = winapp_actions.add_parser("add-wine", help="install a program with Wine in a prefix of its own")
+    winapp_wine.add_argument("installer", help="installer file (.exe or .msi) or, with --from-share, its file name")
+    winapp_wine.add_argument("--profile", default="", help="profile id (see `winapp profiles`)")
+    winapp_wine.add_argument("--name", help="name in the menu (default: the profile's)")
+    winapp_wine.add_argument("--program", help=r"program installed in the prefix, e.g. C:\Program Files\App\app.exe")
+    winapp_wine.add_argument("--from-share", action="store_true", help="take the installer from the shared folder set by Group Policy")
+    winapp_wine.add_argument("--portable", action="store_true", help="the .exe is a program that runs without installation (copied)")
+    winapp_wine.add_argument("--folder", action="store_true", help="with --portable: copy the program's whole folder")
+    winapp_actions.add_parser("installers", help="installers in the shared folder set by Group Policy").add_argument(
+        "--profile", default="")
+    winapp_engine = winapp_actions.add_parser("engine", help="open an app with Wine, the VM, or automatically")
+    winapp_engine.add_argument("id")
+    winapp_engine.add_argument("engine", choices=("auto", "wine", "vm"))
     work = commands.add_parser("workstation", help="join the domain and configure this PC like a reference workstation")
     work.add_argument("action", choices=("export", "apply", "status"))
     work.add_argument("--profile", help="workstation profile (TOML) to apply")
@@ -555,18 +575,66 @@ def main():
         args.service, args.action = "group-policy", "update"
         return services_apply.main(args)
     if args.command == "winapp":
-        from . import windows_apps
+        from . import windows_apps, wine_apps
         try:
             if args.winapp_action == "list":
                 for app in windows_apps.load():
-                    print(f"{app['id']}\t{app['name']}\t{app['program']}")
+                    chosen, source, note = windows_apps.effective(app)
+                    runtime = ""
+                    if app.get("kind") == "app":
+                        runtime = f" [{wine_apps.app_runtime(app)}{' ' + app['wine_version'] if app.get('wine_version') else ''}]"
+                    print(f"{app['id']}\t{app['name']}\t{app['program']}\t{chosen} ({source}){runtime}{'  ' + note if note else ''}")
+            elif args.winapp_action == "profiles":
+                for p in wine_apps.PROFILES:
+                    detail = p.get("reason") or p.get("note") or (f"on Linux: {p['native']}" if p.get("native") else "")
+                    status = ("Wine (tested)" if p.get("tested") else "Wine (reported, to be tried)") if p["engine"] == "wine" \
+                        else "needs the Windows VM"
+                    print(f"{p['id']}\t{status}\t{p['name']}"
+                          + (f"\t{detail}" if detail else ""))
+            elif args.winapp_action == "installers":
+                winapp_policy = wine_apps.read_policy()
+                if not winapp_policy or not winapp_policy["installer_share"]:
+                    raise RuntimeError("no shared folder of installers is set by Group Policy")
+                for name in wine_apps.share_installers(winapp_policy["installer_share"], wine_apps.profile(args.profile)):
+                    print(name)
+            elif args.winapp_action == "add-wine":
+                installer, temporary = args.installer, None
+                if args.from_share:
+                    winapp_policy = wine_apps.read_policy()
+                    if not winapp_policy or not winapp_policy["installer_share"]:
+                        raise RuntimeError("no shared folder of installers is set by Group Policy")
+                    installer = temporary = wine_apps.fetch_installer(winapp_policy["installer_share"], args.installer)
+                log = []
+                print("installing with Wine (a few minutes)…", flush=True)
+                try:
+                    app = windows_apps.add_wine(wine_apps.PORTABLE if args.portable else args.profile, installer, args.name,
+                                                args.program, log=log, whole_folder=args.folder)
+                finally:
+                    if temporary:
+                        import shutil
+                        shutil.rmtree(temporary.parent, ignore_errors=True)
+                    for line in log:
+                        print(f"  {line}")
+                print(f"added {app['name']} ({app['id']}) to the menu: {app['program']}")
+            elif args.winapp_action == "engine":
+                app = windows_apps.set_engine(args.id, args.engine)
+                chosen, source, note = windows_apps.effective(app)
+                print(f"{app['name']} opens with {chosen} ({source}){': ' + note if note else ''}")
             elif args.winapp_action == "add":
                 app = windows_apps.add_vm(args.name, args.program)
                 print(f"added {app['name']} ({app['id']}) to the menu")
             elif args.winapp_action == "remove":
                 print(f"removed {windows_apps.remove(args.id)['name']}")
             elif args.winapp_action == "run":
-                windows_apps.run(args.id)
+                windows_apps.run(args.id, args.file)
+            elif args.winapp_action == "doctor":
+                from . import winapp_doctor
+                checks = winapp_doctor.diagnose()
+                print(winapp_doctor.report(checks))
+                return 1 if any(level == "FAIL" for level, _n, _d in checks) else 0
+            elif args.winapp_action == "window-watch":
+                from . import winapp_watch as watcher
+                watcher.watch(args.run_dir, args.owner_pid)
             elif args.winapp_action == "scan":
                 for app in windows_apps.scan():
                     print(f"{app['name']}\t{app['program']}")
